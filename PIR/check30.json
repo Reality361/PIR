@@ -1,0 +1,7 @@
+{
+ "find":["翻一下项目里的硬件清单","上周上传的读书笔记在哪儿","请把包含 CUDA 的记录展示出来","帮我搜搜开题答辩的幻灯片","Can you locate my deployment guide?","Pull up the invoice I saved yesterday"],
+ "recall":["我通常几点起床？","我给新电脑留了多少钱？","我之前选定了什么配色？","记不记得我爱喝哪种咖啡","Which keyboard layout do I prefer?","What did I choose for my final project?"],
+ "draft":["请记住，以后回答尽量简短","把这个偏好记下来，我喜欢深色模式","更新我的偏好，以后用英式拼写","今后称呼我为小林，记住了哦","Please remember that I cycle to work","Add to my memory that I use vim"],
+ "ask":["从周报中提取没有完成的任务","照着文档写一个演示提纲","根据我的会议记录分配负责人","归纳这几篇论文的共性","What are the key takeaways from my lecture notes?","Compare the budgets in these reports"],
+ "chat":["请写一段 Python 合并两个数组","不用翻我的笔记，讲讲红黑树","帮我算下 98 乘以 12","把这段话改得更礼貌一些","How can I learn basic SQL?","Give me a three-day itinerary for Penang"]
+}

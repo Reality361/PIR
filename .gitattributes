@@ -1,2 +1,15 @@
-# Auto detect text files and perform LF normalization
 * text=auto
+*.cmd text eol=crlf
+*.py text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.woff2 binary
+*.png binary
+*.webp binary
+PIR/web/*.min.js linguist-vendored
+PIR/web/*.min.css linguist-vendored
+PIR/web/fonts/** linguist-vendored

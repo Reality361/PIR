@@ -1,0 +1,12 @@
+data/
+runtime/
+models/
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+PIR-*.json
+setup-*/
+
+temp/
+backup-*/

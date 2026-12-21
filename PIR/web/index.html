@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PIR · 个人知识工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/katex.min.css"><link rel="stylesheet" href="/code.min.css">
+<script defer src="/markdown-it.min.js"></script><script defer src="/katex.min.js"></script><script defer src="/highlight.min.js"></script><script defer src="/render.js"></script><script defer src="/app.js"></script></head>
+<body>
+<aside><div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="#a2f1ce" stroke-width="2.2"><path d="M6 31V12L18 5l12 7v14l-12 7-6-3V16l6-4 6 4v6l-6 4"/><circle cx="6" cy="31" r="3" fill="#a2f1ce"/><circle cx="18" cy="26" r="2.8" fill="#a2f1ce"/></svg>PIR <small>0.4.2</small></div>
+<div class="kicker">个人智能工作台</div>
+<nav><button data-tab="home"><i data-i="route"></i>路由台</button><button data-tab="doc"><i data-i="docs"></i>知识库<b id="dc">0</b></button><button data-tab="memory"><i data-i="memory"></i>个人记忆<b id="mc">0</b></button><button data-tab="setup"><i data-i="setup"></i>模型与数据</button></nav>
+<div class="asideEnd"><span class="light"></span> 本机服务 <span id="port"></span><p>仅监听 127.0.0.1</p></div></aside>
+<main>
+<header><div><div class="eyebrow" id="en"></div><h1 id="title"></h1></div><div id="scopeBox"><label for="scope">检索范围</label> <select id="scope"></select></div></header>
+<section id="home">
+<div class="box composer"><textarea id="q" rows="4" maxlength="3000" placeholder="输入问题，或用 /find、/recall、/ask、/chat 指定操作…" aria-label="输入问题"></textarea>
+<div class="row"><select id="mode" aria-label="路由模式"><option value="auto">自动路由</option><option value="find">查找原文</option><option value="recall">仅查记忆</option><option value="draft">记忆草稿</option><option value="ask">依据资料回答</option><option value="chat">普通对话 · 不查库</option></select>
+<select id="engine" aria-label="回答引擎"><option value="policy">按设置选择</option><option value="local">仅本机</option><option value="auto">自动建议</option><option value="flash">DeepSeek · Flash</option><option value="deep">DeepSeek · Pro</option></select>
+<select id="questionLevel" aria-label="问题隐私等级"><option value="0">L0 · 公开</option><option value="1" selected>L1 · 一般</option><option value="2">L2 · 私人</option><option value="3">L3 · 仅本机</option></select>
+<span class="push hint">Ctrl + Enter</span><button id="send" class="primary">运行 <i data-i="arrow"></i></button></div></div>
+<div class="row chips"><span>试一试</span><button data-example="记住：我喜欢先看结论，再看推导过程。">记住一条偏好</button><button data-example="/recall 我喜欢什么？">回忆我的偏好</button><button data-example="/find 双周复盘">查找示例文档</button><button id="demoMath">公式排版示例</button></div>
+<div id="results" aria-live="polite" hidden class="box"></div>
+<div class="grid">
+<div class="box"><div class="row"><h2>最近更新</h2><button class="push link" id="addDoc">＋ 添加资料</button></div><div id="recent"></div></div>
+<div class="box"><h2>当前配置</h2><div class="pair"><span>意图识别</span><strong id="routeModel"></strong></div><div class="pair"><span>资料检索</span><strong id="searchModel"></strong></div><div class="pair"><span>本机回答</span><strong id="ansModel"></strong></div><div class="pair"><span>DeepSeek</span><strong id="cloudBadge"></strong></div><button class="link" id="goSetup">管理模型与数据 →</button></div>
+</div>
+</section>
+<section id="records" hidden>
+<div class="box studio" id="studio" hidden>
+<div class="row tabs"><button id="tabExtract">提取候选</button><button id="tabAudit">检查冲突</button><button id="tabTime">时间线</button></div>
+<div id="lab" hidden>
+<div id="extractPane" hidden>
+<p class="muted">从选中的文档或粘贴的文字提取第一人称原句。请核实陈述者与日期，确认前不会保存。</p>
+<select id="sourceDoc" aria-label="候选来源"></select>
+<textarea id="material" placeholder="例如，我平时用 Python 编程。我希望回复先写结论。" rows="4" maxlength="500000"></textarea>
+<div class="row"><label class="check"><input id="assist" type="checkbox">让本机回答模型补选原句</label><button class="primary push" id="extractBtn">开始提取</button></div>
+</div>
+<div id="timePane" hidden><div class="row"><label>查看当天有效的记忆 <input type="date" id="asOf"></label><button id="showTime">查看</button></div>
+<p class="muted">按生效区间回看。编辑前的旧内容可在记录内查看修订历史。</p></div>
+<div id="labOut" aria-live="polite"></div>
+</div></div><div class="row tools"><input id="filter" placeholder="筛选标题、项目或来源" aria-label="筛选记录"><select id="importLevel" class="push" aria-label="批量导入的隐私等级"><option value="0">导入 L0 · 公开</option><option value="1">导入 L1 · 一般</option><option value="2" selected>导入 L2 · 私人</option><option value="3">导入 L3 · 仅本机</option></select><button id="import">导入文档</button><button id="new" class="primary">新增</button></div><p class="muted" id="listIntro"></p><div class="box" id="list"></div></section>
+<section id="setup" hidden>
+<div class="box" id="cloudPanel">
+<div class="row"><h2>云端回答 · DeepSeek</h2><span id="cloudState" class="tag"></span><button class="push link" id="refreshCloud">刷新用量</button></div>
+<p id="cloudBudget"></p>
+<details id="cloudOptions"><summary>配置密钥、路由和预算</summary>
+<p>仅在你逐次确认后发送到 api.deepseek.com，可能收费。关闭后保留已有密钥。仅本次进程保存的密钥在工作台停止后失效。</p>
+<label><input type="checkbox" id="cloudEnabled"> 启用 DeepSeek</label>
+<label><input type="checkbox" id="cloudAuto"> 默认根据问题复杂度推荐模型，每次发送仍需核对</label>
+<label><input type="checkbox" id="cloudFallback"> 云端失败后尝试用本机模型回答已审核的正文</label>
+<div class="two"><label>DeepSeek API Key<input id="cloudKey" type="password" autocomplete="new-password" maxlength="256" spellcheck="false" placeholder="不更换时留空"></label>
+<label>密钥保存位置<select id="cloudStorage"><option value="session">仅本次工作台进程</option><option id="winCred" value="windows">Windows 凭据管理器</option></select></label></div>
+<div class="two"><label>日预算（元）<input id="daily" type="number" min="0" step="0.01"></label><label>月预算（元）<input id="monthly" type="number" min="0" step="0.01"></label></div>
+<label>默认输出上限（含思考 token，可在审核时单次调整）<select id="cloudLimit"><option>512</option><option>1024</option><option>2048</option><option>4096</option><option>8192</option><option>16384</option></select></label>
+<p>0 元会拦截所有发送。按内置高峰价预估和记账，实际扣费以平台为准。此处不含其他客户端的开销。</p>
+<div class="row"><button id="saveCloud" class="primary">保存云端设置</button><button id="forgetCloud" class="danger">关闭并移除密钥</button></div>
+</details>
+<details><summary>最近 15 次调用</summary><div id="recentCloud"></div></details>
+</div>
+<div class="box" id="mcpPanel">
+<div class="row"><h2>第三方客户端 · MCP</h2><button id="manage" class="push">管理授权</button></div>
+<p>默认关闭。仅为指定项目提供只读工具，授权项目的 L0 至 L2 内容（含新增）可见，L3 不可见。第三方客户端可能将返回内容发往云端，建议先建一个专用项目。</p>
+<div id="manageArea" hidden>
+<div id="grants"></div>
+<div class="two"><label>客户端备注<input id="clientLabel" maxlength="60" placeholder="例如，桌面编程助手"></label>
+<label>授权项目<select id="grantProject"></select></label>
+<label>内容范围<select id="grantKind"><option value="doc">仅文档</option><option value="memory">仅有效记忆</option><option value="both">文档与有效记忆</option></select></label>
+<label>有效至（含当天）<input id="grantDate" type="date"></label></div>
+<div class="row spaced"><button class="primary" id="grantBtn">创建只读授权</button></div>
+<div id="configArea" hidden><p>配置含密钥，仅本次展示。合并到客户端的个人设置，切勿放进共享项目或发送给他人。</p>
+<select id="clientType" aria-label="客户端格式"><option value="codex">Codex · config.toml</option><option value="vscode">VS Code · mcp.json</option><option value="standard">Claude Desktop 等 · mcpServers</option></select>
+<textarea id="configText" readonly rows="8" spellcheck="false" aria-label="私密配置"></textarea>
+<div class="row"><button id="copyConfig">复制配置</button><button id="hideConfig">清除显示</button></div></div>
+</div></div>
+<div class="box"><div class="row"><h2>本机模型</h2><button class="push" id="detect">检测 Ollama</button></div>
+<p>只连接 127.0.0.1:11439。日常使用启动 Model.cmd。首次下载向量模型，请先关闭它，改用 Semantic.cmd，保持新窗口运行。</p>
+<div class="two"><label>生成回答<select id="answer"></select></label><label>语义向量<select id="embed"></select></label></div>
+<p>推荐用 qwen2.5:1.5b 回答，用 qwen3-embedding:0.6b 计算向量。向量开启后，本机模型可处理查询和路由样例。点击补建时，所有项目的有效正文和标题会分批交给本机模型。</p>
+<p class="muted" id="detected" role="status"></p>
+<div class="row"><button id="apply" class="primary">保存配置</button><button id="off">停用模型</button></div></div>
+<div class="box"><div class="row"><h2>向量索引</h2><span id="indexStatus" class="tag push"></span></div>
+<progress id="meter" value="0" max="1"></progress>
+<p id="indexInfo"></p>
+<div class="row"><button class="primary" id="build">补建索引</button><button id="pause" hidden>本批结束后暂停</button><button class="push danger" id="clearIndex">清空向量</button></div></div>
+<div class="box"><div class="row"><h2>路由纠错</h2><button class="push" id="loadChoices">查看已保存的原句</button></div>
+<p>每次纠错只对相同检索范围和完整原句生效。临时改选不会保存。你可以随时删除已保存的规则。</p>
+<div id="choices" hidden></div></div>
+<div class="box"><h2>本地数据</h2><p id="location"></p><p>数据库和 JSON 备份均为明文。导出含已过期的记忆，不含修订快照、授权、模型配置、向量或路由纠错。恢复会清除现有 MCP 授权。恢复限空库，重新生成记录 ID。大库请关闭程序后复制整个 data 目录。</p>
+<div class="row"><button id="export">导出 JSON</button><button id="restore">恢复 JSON</button></div></div>
+</section>
+</main>
+<dialog id="session" aria-labelledby="connectTitle">
+<h2 id="connectTitle">连接本机工作台</h2>
+<p id="sessionMsg" class="warn" role="alert"></p>
+<p>请从当前 Start.cmd 窗口复制整行链接，或只复制 # 后的密钥。仅在此窗口粘贴，请勿对外分享。</p>
+<label>启动链接或密钥<input id="sessionInput" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
+<p class="muted">重连后请重新检查原操作，程序不会自动重试写入。排查问题时只需提供 PIR 开头的错误码。</p>
+<button class="primary" id="reconnect">重新连接</button></dialog>
+<dialog id="editor"><div class="row"><h2 id="editorTitle"></h2><button class="push" id="close">关闭</button></div>
+<label>标题<input id="name" maxlength="150"></label><div class="two"><label>项目<input id="project" list="projects" maxlength="50"></label><label>来源<input id="source" maxlength="250"></label></div>
+<label>隐私等级<select id="itemLevel"><option value="0">L0 · 公开</option><option value="1">L1 · 一般</option><option value="2" selected>L2 · 私人</option><option value="3">L3 · 仅本机</option></select></label><small>仅 L3 同时禁止 PIR 云端发送和 MCP 读取。L2 在云端发送前需额外确认，仍可通过已授权的 MCP 客户端读取。</small><datalist id="projects"></datalist>
+<div class="two" id="memFields"><label>类别<select id="category"><option>偏好</option><option>事实</option><option>项目</option><option>决定</option><option>其他</option></select></label><label>有效至（含当天，可留空）<input type="date" id="expires"></label></div>
+<div id="temporal" class="two"><label>主题（留空自动判断）<input id="slot" maxlength="64" placeholder="例如，回答语言"></label><label>生效日期<input id="starts" type="date"></label></div>
+<label>正文<textarea rows="9" id="body"></textarea></label>
+<button id="notePreview" class="link">预览 Markdown 和公式</button><div id="noteView" hidden></div>
+<div id="review" hidden></div>
+<details id="historyBox" hidden><summary>修订历史</summary><div id="revisions"></div></details>
+<p id="editHint" class="muted"></p><div class="row"><button class="danger" id="delete">删除</button><button class="push primary" id="save">确认保存</button></div>
+<div id="err" role="alert"></div></dialog>
+<input type="file" id="files" accept=".md,.txt,.markdown" multiple hidden><input type="file" id="backup" accept=".json" hidden>
+<div id="toast" hidden role="status"></div>
+</body></html>

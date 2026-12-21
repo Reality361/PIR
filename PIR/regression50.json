@@ -1,0 +1,62 @@
+{
+  "find": [
+    "帮我找一下导师发来的推荐信模板",
+    "上学期那份编译原理实验报告放在哪了",
+    "把含有 CST403 的段落列出来",
+    "数据库选课说明原文",
+    "我想看看之前的旅行清单",
+    "请定位参加比赛时写的 README",
+    "哪里有港口相机标定的记录",
+    "Search for the internship logbook",
+    "Show me the original paragraph on tuition",
+    "Which file mentions the camera setup?"
+  ],
+  "recall": [
+    "我更看重学费还是就业？",
+    "我常用哪种编程语言？",
+    "毕业以后我打算在哪里工作",
+    "上次我是怎么决定的？",
+    "你还记得我对排版有什么要求吗",
+    "我雅思口语考了几分",
+    "我的预算上限是多少",
+    "Which editor do I usually use?",
+    "Do you remember my preferred tone?",
+    "What was my first choice?"
+  ],
+  "draft": [
+    "记住：我的备用电脑用 Linux",
+    "把我的默认语言改成中文并记下来",
+    "以后写公式时请用 KaTeX，帮我记一下",
+    "请记下下学期的课表周五才会出",
+    "帮我把这个习惯存进长期记忆：晚上复盘",
+    "记一下，我周二上午没有课",
+    "请记住我在找带实习的硕士项目",
+    "Remember that my work laptop runs Windows",
+    "Keep a note that I prefer shorter summaries",
+    "Please store my preferred language as Mandarin"
+  ],
+  "ask": [
+    "结合笔记解释词法分析和语法分析的区别",
+    "根据我的申请资料比较两所学校的费用",
+    "按我上传的文档整理出三项风险",
+    "对比上周和这周的实习日志",
+    "用知识库里的材料帮我写一段自我介绍",
+    "我的课程笔记里提到哪几种排序算法？",
+    "读完会议纪要后列出下一步行动",
+    "Based on my documents, when should I submit?",
+    "Summarize the differences between my two proposals",
+    "Using my notes, explain why the test failed"
+  ],
+  "chat": [
+    "介绍一下编译器的工作原理",
+    "用 C++ 实现一个最小堆",
+    "写一段给导师的英文感谢语",
+    "把“收到，谢谢老师”译成英文",
+    "什么是时间复杂度？",
+    "请帮我润色这句话：I want to apply.",
+    "请帮我拟一个周末出游计划",
+    "Explain recursion with an example",
+    "Draft an email to my lecturer",
+    "Translate this into English: 周五见"
+  ]
+}
