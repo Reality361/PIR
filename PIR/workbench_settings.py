@@ -17,7 +17,7 @@ def levels(db):
     row=db.execute("SELECT v FROM config WHERE k='workbench_privacy'").fetchone()
     if not row:return DEFAULTS.copy()
     values=json.loads(row[0])
-    if not valid_levels(values):raise ValueError('隐私设置格式异常。')
+    if not valid_levels(values):raise ValueError('Invalid privacy settings.')
     return values
 
 
@@ -27,10 +27,10 @@ def privacy(store, data=None):
     changes=data.get('values')
     if (data.get('confirm') is not True or not isinstance(changes,dict) or not changes
             or not valid_levels({**DEFAULTS,**changes})):
-        raise ValueError('请确认默认等级，取值应为 L0 至 L3。')
+        raise ValueError('Confirm default level, Expected L0 through L3.')
     with store.connect(True) as db:
         old=levels(db)
-        if data.get('previous')!=old:raise ValueError('默认等级已在其他页面修改，请刷新后再试。')
+        if data.get('previous')!=old:raise ValueError('Default changed elsewhere, Refresh and retry.')
         result={**old,**changes}
         db.execute("INSERT OR REPLACE INTO config VALUES('workbench_privacy',?)",(json.dumps(result),))
     return result
@@ -70,32 +70,32 @@ def current(store):
 
 def configure(store,data):
     # Optimistic check before expensive local probes, then compare again inside the transaction.
-    if data.get('confirm') is not True:raise ValueError('请确认保存本机模型。')
+    if data.get('confirm') is not True:raise ValueError('Confirm local model settings.')
     previous=data.get('previous')
-    if previous!=current(store):raise ValueError('配置已变更，请重新读取后再保存。')
+    if previous!=current(store):raise ValueError('Settings changed, Reload before saving.')
     mode=data.get('mode')
     follow=data.get('follow')
     if mode not in codex_ollama.MODES or type(follow)!=bool:
-        raise ValueError('请选择 Codex 路由策略。')
+        raise ValueError('Choose Codex Routing strategy.')
     answer=field(data.get('answer'),150,False)
     embed=field(data.get('embed'),150,False)
     follow=follow and mode!='off'
-    if follow and not answer:raise ValueError('请先选本机回答模型，或将任务分档改为独立模型或离线规则。')
+    if follow and not answer:raise ValueError('Choose a local answer model, or use a dedicated router or offline rules.')
     model='' if mode=='off' else answer if follow else field(data.get('model'),150)
     recheck=data.get('checkSame') is True
     if answer and (answer!=previous['answer'] or recheck):router.verify(answer)
     change_embed=embed!=previous['embed']
     if change_embed and previous['embed'] and data.get('resetIndex') is not True:
-        raise ValueError('换用向量模型需要确认清除旧向量。')
+        raise ValueError('Changing embedding models requires clearing existing vectors.')
     vector=semantic.validated(embed) if change_embed or (recheck and embed) else None
     if vector and previous['fingerprint'] and vector['fingerprint']!=previous['fingerprint'] and data.get('resetIndex') is not True:
-        raise ValueError('向量模型版本已更换，请确认后再重新生成索引。')
+        raise ValueError('Embedding version changed, Confirm and rebuild the index.')
     route=dict(mode=mode,model=model)
     if follow:route['follow']=True
     if mode!='off' and (recheck or (mode,model,follow)!=(previous['mode'],previous['model'],previous['follow'])):
         codex_ollama.validate_model(model)
     with store.connect(True) as db:
-        if snapshot(store,db)!=previous:raise ValueError('检测期间配置已变更，未覆盖。请重新读取。')
+        if snapshot(store,db)!=previous:raise ValueError('Settings changed during detection, No changes made. Reload.')
         local=store.config(db)
         local.update(answer=answer)
         if vector:local.update(vector)

@@ -1,4 +1,4 @@
-"""PIR 0.8.7 installer. Only touches files listed in the embedded manifest."""
+"""PIR 0.8.8 installer. Only touches files listed in the embedded manifest."""
 import hashlib
 import json
 import os
@@ -1785,6 +1785,128 @@ BASES=[{'.gitignore': 'c16fdbf49d865de1f2d07b3d87c53bee9ed6e432e5046105588903403
   'web/render.js': '0ce0790a3a11a01cce8fc56a97f60273e83744178d38bed3b33803cfcee44cdc',
   'web/style.css': 'e5aec2464e4aabcc328c0ed3f080dd87c59130669425907c79f83d5c4fed7b88',
   'workbench_settings.py': 'ea9768e72d18f600f0d44d0f2cf5435a766efe5f0f5f3ec38985c18cbe63b259',
+  '先读我.txt': '402dc5f838ceb1b73784eed871b9a3a5db8f1b0238f30695084bf727bded7c0c'},
+ {'.gitignore': '9e08061e44c472ec13fa741ddc5acec9dfbd9329e36b095a42e46112c77f9f75',
+  'AUTO-CODEX.md': 'a22e50f4ec02485b797a05dc277ceaaf4feee5e8fac8965a6416e01c3d3b6dca',
+  'AUTOMATION.md': '12416056b3710fd890b81b76174459b44840927775c0ac73fc52d0338fb09e47',
+  'Auto-Codex.cmd': '7dd137f80e2f7aa98f88bd7b177b4164cf7e5db3b17ff085af9949659a78237a',
+  'Automation.cmd': '6e91d297c466d6e7189460b75a95a59496495be27e3ae7c51c3b4001f67c542b',
+  'Benchmark.cmd': '30665472e41724b8904f914f919bc9befd38c0c9c5c0c41429921a59f4c1540d',
+  'CLOUD.md': '287998433e28374ace6458ade947e78850e4e8c58bb2ca502e4a88fb4330cb4b',
+  'CODEX.md': '59d3bfb7b86075c5b8f5e2036724ba8f4fbe84cd4cca744115c2533bbc7133b7',
+  'Check-Automation.cmd': '72e4584a66f4b736f32751676ff6c40c8f4cd72a7bc7dff6c6f7636bd2f98ccb',
+  'Check-Dialog.cmd': 'edafc69d1823368d84389f682ef44047569b6ab31bae498502abcb47c9ba0906',
+  'Check-MCP.cmd': 'ee6c15c5d5898f69f7f62b48968d33f8d355b0200bfc55bd6f75028837e77b1b',
+  'CheckVectors.cmd': 'c279a1878d328bc6c135edf1f8316326375425329ad27fe09b330aec24a37468',
+  'Codex-Config.cmd': 'd703cadaa8b85905d224eeed3a79a4f61a31effb3da5b95bc35bd456c0d59cef',
+  'Codex.cmd': 'eda04744c442864184913a22c50b100305fa4d1d9e49f6d20de73bbf372633f4',
+  'Connect-Codex.cmd': '6325eb9c75cb75db9919409aaf8a4839c6ec9b3d3f6488f5f1cc6d3965964407',
+  'DIALOG-086.md': '8af287ba5e22450df229272abce151f74e4070fb838fd98bb6a4a3f08520c8bc',
+  'DIALOG.md': '541797077c78fd5f411a023c6162d2a80c3a601aa30a8c3d068df522da7d6dbd',
+  'Dialog-Codex.cmd': 'a91bb1fae5ed5c378e7d99c9010e6eaa32e8a494a5bd888f77a9fd98fd49d093',
+  'Disconnect-Codex.cmd': 'd8eb33c72220ac2f802596375aa52702d6c1ea97ecb1ba9f48efb64fc6ab6755',
+  'MCP.md': 'b11a27d3ea40272f94e8c02d05c68c4dc41261ed80c153b2a386f83061246854',
+  'Model.cmd': '5d6607a689993b65846ad1f9fba6d00ee13da4019d37a3c2c63fe18ec8630332',
+  'PLAN.md': '5d6d77d91cc7262090c536df4d52cfcfc34c63154276a20c79474c5ae3a31abc',
+  'Preview-Codex.cmd': 'fdeff04c6f15ce2ca0b6560c69095a4631d1876dddca407e3b0df524413310cc',
+  'README.md': '37733f75773c0c8d303066d1589c7a4b59a611721f03324bad91595b0aeaa64e',
+  'Router-Model.cmd': '99176c92dc2fb59be61a47e3655f1292e4d237b14023546d09f1b151565a9108',
+  'Router-Test.cmd': '633c1dda45aaf2d1137415d0bc304692fe99c5b18b247d00c1dd94f5de34e256',
+  'Run.cmd': 'b76f22039f35e64702c6758de796575e736051fcdb28956383bf5e59b6b92d61',
+  'Semantic.cmd': 'afd9bfa4a730a9362174699e0b4c8d186c95a9afba442f037dce96fb78c7f905',
+  'Start.cmd': '8c59203aab56efe4eecc49bbaf336305a9d26400148ad41b09c949014081a28e',
+  'THIRD_PARTY.txt': '6297c19f89edc9fb02a635eae8f69297129c168b3c390557af5d1e4c81d8c4cd',
+  'Test.cmd': '78a327e08c6de657ec90d0b14355bf7c872259b3f23d626f9dda935ccf29d187',
+  'WORKBENCH.md': '5c4b27a8e2a0352738bdd4a02c6c5d89c0ca80954aed7cb4b5dbde588f43f017',
+  'access.py': 'a5e7790bfd71322923ceb904628ffe3bc48a71e2fdaff82bb3ef70d3e89b031a',
+  'agent_hook.py': 'd34bbd8749485e0f54a5dc32f40454c3993738a13b1f964263f78c8f58272b5b',
+  'answer_log.py': 'fbe722f65dbe6676c32935de0e46418dd844037eb4799f39f4f7cc4ca99a3109',
+  'app.py': 'e4b22fd17c9816934f59fae492906c6f8809ed05fb50703e5066686307a15180',
+  'automation.py': 'ea36e3d39f47ae39f0de6f0a74838bc6aa8f59e5d24e4114ef8e1daba6e33173',
+  'benchmark.py': 'e973af6f025a7bd717a50ea479d2925e06d09ffc97ff32b29a70d8c82f830e14',
+  'check30.json': 'd81412010d0e280ae3808715c453d1c1403ec06693dd6da3d348882d0972d73c',
+  'cloud.py': 'c9d6f134ceb4109c18495a1932aa3a3182a937391c38973f4329fd8bbf5cc78d',
+  'codex_auto.py': '0e4cd23b1a16e8e8a5e54732f713941484c2f185572545c83d2e55c2940f82ce',
+  'codex_cli.py': 'fe27eae07dda4b31fc7db31877cff509b5a6a97ef76305f1b85c72305a41db72',
+  'codex_dialog.py': '520a81b38284df2abfb4296467cda434430e2dc0f98f944e799face22f48c130',
+  'codex_local.py': 'a1e90d9feea499255867ff4131623ce689da3876da9828dbdac6759508baf5a1',
+  'codex_ollama.py': 'e0d8db77ac5efcc5b682c0a7a483a21a9bebd7cbfb46340c83bf7343394f6f53',
+  'codex_workbench.py': 'a901a74e8eba5da9d14a3e22a68f62525c41cab17d8a8a5e77317d9e3d96487b',
+  'console_ui.py': '4d9e7292352d860d0682a54d3c8ba147d55d45998fe705d3125c69ced15cf56e',
+  'deepseek.py': '3a6d06e2a72c8001e4d648b25f0c9fdc3fffbfb099d0c32425b6ca5b45c78e7a',
+  'dialog_center.py': '0f822c39927582f2a1b562737298b49e34551e80b2b72fead15e4f5ca77bec69',
+  'dialog_input.py': 'de889b30b5043f891a717aabc7a29a637599f8cecb698f906b93393241010e50',
+  'dialog_rpc.py': '5bc7dc5c325809cd0f4ec4adb48acdf1a5ad8d542905de44252242a831a7eb73',
+  'documents.py': '3a8befd2fe09177329e2559412b29ed19691e321837b2c999b50abbcef309091',
+  'endpoint.py': 'f3f251f2d5dd4294a26ac93b5c79f5f48f320c4c440477315834afad0fc14eb7',
+  'engine24.json': '198e752ebf370bd344e0a1a85b20c881111ac2898b6b0617db35e72496c1d66b',
+  'evaluate_router.py': '29061b35e6f77411ddd085e1ddabff250ee7449d7d6ce8e86bd9f33c1bf80cc1',
+  'examples/Codex-guidance.md': '99f1954ff780e687239a10971f4efbb772d07f11e26cc6f45b1ddc8da1c0bb32',
+  'examples/复盘示例.md': 'd5d7d924e0dc2df2e19463631b313c1e30c34a4a4269e146a1a2561b81536efe',
+  'inbox.py': '1ed52a8020007c1cfd1c464656903587a214b96f7c48e354e473835b7fb81425',
+  'keyring_win.py': '47f776d43eea53517629d3e0055f1b19927e039eb7717e03bacca6a70418efd3',
+  'mcp_bridge.py': '8a49046af1fcd7954cceec6cc4d516991c288c66ac6ae96f1086e8c695a7c3f4',
+  'memories.py': '75c1866d9754d18607ed2f212cecc9497aa32e6ab91122dbd6b2aeb44bf9c845',
+  'model_service.py': '189975ed4440d8b77664580b43e89cd3c1e7b6126a63afb74d213ab944681af6',
+  'paraphrase.json': '6e56821f27ba72da747e261947d62169be324743350c8b353e5a67f3c5815318',
+  'picker.py': '736d45844c0cf06e6c2c7577237c1033c9b64eac0e6a3f6e8e85a828533408fc',
+  'policy.py': '0f19811004fa7a7cd30525abd0d190accdcaf2ef29e3a4ed9cdef52c80b39ed0',
+  'probe.json': 'f8fb6e7bf529472570070107872eef2a74424eed8a950736c3b60589d2d9a6e6',
+  'regression50.json': '41d70e71d58e01902f60e5c0b7e3fd8ff89a9c37c86ad299d75931a62820002b',
+  'retrieval.py': '2781d7aa57b6928e092293ff2a1e3bd51b6ae9eaf886bd96f8cf2199bb0f7c12',
+  'router.py': 'b3ed407ab4b338eb088153b61f5ad6edb84abe12bde73fc10efba1e4222ac268',
+  'semantic.py': '1e90f60b1d3ac85e3213f8741f6792c14a68b7a1e81a2eaf4d217c0ff798380e',
+  'test_answers.py': 'a7eda80a0a99eff6e6bdf46f3fb038c583eb52795bc3db4f0cb2320686a69602',
+  'test_auto.py': 'a345f76119b8b7e686a81123c2fa7c724a1e2e347fbc1ff69319da63cc9f90a6',
+  'test_center.py': '69285fc78c6513db2aac95322a22ae10c6c1f4fa94fe8077b1dc47b715ac1956',
+  'test_codex.py': '0e2e78b2a4d242dbde7908fb148d020bf76721e3ea796d32476542a394a692fc',
+  'test_codex_auto.py': '91f9a35d6cd695a45788874f92c9b7f5fddd6ecb36bdfc1008bd7615957a0e29',
+  'test_dialog.py': 'c0cfa205624058307ebfb1b394dc0c1a6cf786bf0b888d34b5d507bebb2d77e6',
+  'test_documents.py': 'dbba19c0b9250ffbd5131f24a839d577c064c02c1c14db11a156cc9866e82a66',
+  'test_effort.py': '477036dc3ba2e5e3f9a553c4b855bfb2b9aeb1cc14689e98f17f03523ae3a885',
+  'test_http_relay.py': 'e7ad3120a4433be0f7a716406572d76bcc14d8ddc0e1fff4ff645dbc1fbc7541',
+  'test_live.py': '461c2a120c880ad839c7f1a38d3d8fd49c1731a4ada81a054a6e653f3f9ce953',
+  'test_mcp_args.py': 'f04e34fff80057f4c48736268e9ab49cdaf7a5038b09b959f4b817812bb33c60',
+  'test_permissions.py': '8d8ba680a39e830df3dcc0f36a39319e1eee44edcdb36d8957e9c49c8acb20aa',
+  'test_picker.py': 'a35a6ff70a30cb40e03c3e47477d8d4b0d84e9dc45ecea2fabdae03e48bdff37',
+  'test_pir.py': '666f50c111fcd79840bab1fd7e3cc88813529acb8eb9663cca1975a3b40f9426',
+  'test_router_model.py': '62a2405b1d09261fa88613c4eb5b4aac0af1ca3661308e644194814716a045b4',
+  'test_settings.py': 'b315b02b6fccca8444bfbdb06398b4d6daedefb4e103ae1e3c15790c330b473b',
+  'test_v2.py': '63c91c4e894919f65219568101aa9a2c58a8dbd118f7821dd84d05aadab2f46a',
+  'test_v3.py': 'e99199c5d0b104ce58f4de93a01fb5324ac9ff386948875b24dddadbb91f51ee',
+  'test_v4.py': 'e4e723ac38fb6c8e89b748fe4dc1cd32bf52c2d26243771ec3690adb0d323db7',
+  'test_workbench.py': 'd35a42085796c772eec1e91c0c79915ea190576363f5fb165cee97c931aff3de',
+  'vault.py': 'cd581705f0da7696ccd33efbcd50bd61eb09289a686dab0d1f5dc9fb6f9ed502',
+  'web/app.js': 'dedd098439857d570a2f1c421c90d466b5b409a6acbfd72f96438f01d96a4610',
+  'web/code.min.css': '9f208d022102b1d0c7aebfecd8e42ca7997d5de636649d2b31ea63093d809019',
+  'web/fonts/KaTeX_AMS-Regular.woff2': '0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308',
+  'web/fonts/KaTeX_Caligraphic-Bold.woff2': 'de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c',
+  'web/fonts/KaTeX_Caligraphic-Regular.woff2': '5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b',
+  'web/fonts/KaTeX_Fraktur-Bold.woff2': '74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f',
+  'web/fonts/KaTeX_Fraktur-Regular.woff2': '51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc',
+  'web/fonts/KaTeX_Main-Bold.woff2': '379fd3f02949cf1e58b3a50a09c3279a368a28033514db14373e6a25f975614c',
+  'web/fonts/KaTeX_Main-BoldItalic.woff2': '99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b',
+  'web/fonts/KaTeX_Main-Italic.woff2': '97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267',
+  'web/fonts/KaTeX_Main-Regular.woff2': 'c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866',
+  'web/fonts/KaTeX_Math-BoldItalic.woff2': '6407536dc12b676e5b3f4cf96b101c266b01c5accc78534f07b4df34bd8a0e88',
+  'web/fonts/KaTeX_Math-Italic.woff2': '7bcfc32ee82a4339ab0cc3d016819ca9e553cc75c82e9f1090c264650b3fc6a8',
+  'web/fonts/KaTeX_SansSerif-Bold.woff2': 'e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62',
+  'web/fonts/KaTeX_SansSerif-Italic.woff2': '00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a',
+  'web/fonts/KaTeX_SansSerif-Regular.woff2': '68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342',
+  'web/fonts/KaTeX_Script-Regular.woff2': '036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b',
+  'web/fonts/KaTeX_Size1-Regular.woff2': '6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe',
+  'web/fonts/KaTeX_Size2-Regular.woff2': 'd04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd',
+  'web/fonts/KaTeX_Size3-Regular.woff2': '73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995',
+  'web/fonts/KaTeX_Size4-Regular.woff2': 'a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0',
+  'web/fonts/KaTeX_Typewriter-Regular.woff2': '71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b',
+  'web/highlight.min.js': '06304a5de1d3fa5b5d4029e6036b083d061e9f023f27e1ee9cc03a504fa92aba',
+  'web/index.html': 'bdf166ecceb12a043ffc390dd54b20790b09c6276e2cf176a764faf3a4dd2a2b',
+  'web/katex.min.css': '00e0b094171b07f58422075f469b4feac2b2f7bce1aeec943c08da4d697f4dcf',
+  'web/katex.min.js': 'fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc',
+  'web/markdown-it.min.js': '477bf88cf6f75fe1d90c7e9f64e6494b4bb5f61c8502a13ac85257ec803f2d1c',
+  'web/render.js': '0ce0790a3a11a01cce8fc56a97f60273e83744178d38bed3b33803cfcee44cdc',
+  'web/style.css': 'e5aec2464e4aabcc328c0ed3f080dd87c59130669425907c79f83d5c4fed7b88',
+  'workbench_settings.py': 'ea9768e72d18f600f0d44d0f2cf5435a766efe5f0f5f3ec38985c18cbe63b259',
   '先读我.txt': '402dc5f838ceb1b73784eed871b9a3a5db8f1b0238f30695084bf727bded7c0c'}]
 NEW={'.gitignore': '9e08061e44c472ec13fa741ddc5acec9dfbd9329e36b095a42e46112c77f9f75',
  'AUTO-CODEX.md': 'a22e50f4ec02485b797a05dc277ceaaf4feee5e8fac8965a6416e01c3d3b6dca',
@@ -1809,7 +1931,7 @@ NEW={'.gitignore': '9e08061e44c472ec13fa741ddc5acec9dfbd9329e36b095a42e46112c77f
  'Model.cmd': '5d6607a689993b65846ad1f9fba6d00ee13da4019d37a3c2c63fe18ec8630332',
  'PLAN.md': '5d6d77d91cc7262090c536df4d52cfcfc34c63154276a20c79474c5ae3a31abc',
  'Preview-Codex.cmd': 'fdeff04c6f15ce2ca0b6560c69095a4631d1876dddca407e3b0df524413310cc',
- 'README.md': '37733f75773c0c8d303066d1589c7a4b59a611721f03324bad91595b0aeaa64e',
+ 'README.md': 'dba208d3a84d331b6dea69041e88d330da1597f9b8ad9755a136155833cd99d6',
  'Router-Model.cmd': '99176c92dc2fb59be61a47e3655f1292e4d237b14023546d09f1b151565a9108',
  'Router-Test.cmd': '633c1dda45aaf2d1137415d0bc304692fe99c5b18b247d00c1dd94f5de34e256',
  'Run.cmd': 'b76f22039f35e64702c6758de796575e736051fcdb28956383bf5e59b6b92d61',
@@ -1818,66 +1940,66 @@ NEW={'.gitignore': '9e08061e44c472ec13fa741ddc5acec9dfbd9329e36b095a42e46112c77f
  'THIRD_PARTY.txt': '6297c19f89edc9fb02a635eae8f69297129c168b3c390557af5d1e4c81d8c4cd',
  'Test.cmd': '78a327e08c6de657ec90d0b14355bf7c872259b3f23d626f9dda935ccf29d187',
  'WORKBENCH.md': '5c4b27a8e2a0352738bdd4a02c6c5d89c0ca80954aed7cb4b5dbde588f43f017',
- 'access.py': 'a5e7790bfd71322923ceb904628ffe3bc48a71e2fdaff82bb3ef70d3e89b031a',
+ 'access.py': 'e7d671ae6959295f2b35c0c47b6d8f72e15422b89b8ee8d4b1360b3a42ff9825',
  'agent_hook.py': 'd34bbd8749485e0f54a5dc32f40454c3993738a13b1f964263f78c8f58272b5b',
- 'answer_log.py': 'fbe722f65dbe6676c32935de0e46418dd844037eb4799f39f4f7cc4ca99a3109',
- 'app.py': 'e4b22fd17c9816934f59fae492906c6f8809ed05fb50703e5066686307a15180',
- 'automation.py': 'ea36e3d39f47ae39f0de6f0a74838bc6aa8f59e5d24e4114ef8e1daba6e33173',
- 'benchmark.py': 'e973af6f025a7bd717a50ea479d2925e06d09ffc97ff32b29a70d8c82f830e14',
+ 'answer_log.py': '5b018d646443745eff20199ede64e51259b810c794398075964f1d93a6cdfd7d',
+ 'app.py': 'cdfc817856f09e2e5ecab70ca854a245133ae00ab709271097025aabc12e55e4',
+ 'automation.py': '4637a22fe00aaa4e27c84dc6ccad316857529285e52f714c76bf1079bb856d2b',
+ 'benchmark.py': 'dc25746a8f464e385f7196a49917b6d4ca44e0c9d8545242c92e6007d376a7f0',
  'check30.json': 'd81412010d0e280ae3808715c453d1c1403ec06693dd6da3d348882d0972d73c',
- 'cloud.py': 'c9d6f134ceb4109c18495a1932aa3a3182a937391c38973f4329fd8bbf5cc78d',
- 'codex_auto.py': '0e4cd23b1a16e8e8a5e54732f713941484c2f185572545c83d2e55c2940f82ce',
- 'codex_cli.py': 'fe27eae07dda4b31fc7db31877cff509b5a6a97ef76305f1b85c72305a41db72',
- 'codex_dialog.py': '520a81b38284df2abfb4296467cda434430e2dc0f98f944e799face22f48c130',
- 'codex_local.py': 'a1e90d9feea499255867ff4131623ce689da3876da9828dbdac6759508baf5a1',
- 'codex_ollama.py': 'e0d8db77ac5efcc5b682c0a7a483a21a9bebd7cbfb46340c83bf7343394f6f53',
- 'codex_workbench.py': 'a901a74e8eba5da9d14a3e22a68f62525c41cab17d8a8a5e77317d9e3d96487b',
- 'console_ui.py': '4d9e7292352d860d0682a54d3c8ba147d55d45998fe705d3125c69ced15cf56e',
- 'deepseek.py': '3a6d06e2a72c8001e4d648b25f0c9fdc3fffbfb099d0c32425b6ca5b45c78e7a',
- 'dialog_center.py': '0f822c39927582f2a1b562737298b49e34551e80b2b72fead15e4f5ca77bec69',
- 'dialog_input.py': 'de889b30b5043f891a717aabc7a29a637599f8cecb698f906b93393241010e50',
- 'dialog_rpc.py': '5bc7dc5c325809cd0f4ec4adb48acdf1a5ad8d542905de44252242a831a7eb73',
- 'documents.py': '3a8befd2fe09177329e2559412b29ed19691e321837b2c999b50abbcef309091',
- 'endpoint.py': 'f3f251f2d5dd4294a26ac93b5c79f5f48f320c4c440477315834afad0fc14eb7',
+ 'cloud.py': '9d924f627c73160f7ee4f701b6c7d7c45891ed0c5a0f54d3a10c3b1b70b73fed',
+ 'codex_auto.py': '158f91c395c1266661b3405e969bcf05822403260ed300d5b6f2a1c916b56d1a',
+ 'codex_cli.py': 'a07a1f15ee325c9be6d1ee3bf75e85930ad06de1fd4d62d24892e4ea20cecbf1',
+ 'codex_dialog.py': 'a6703c47dbe9d00838fe4b0e2aa72d4ee1e70cecf6a8031b1b1c2d61dbe9a49f',
+ 'codex_local.py': 'e64585239cf72a37b0809e77ac363d0a25edb38d5322ae67b5f84b286d7b8bdd',
+ 'codex_ollama.py': '83a15fd249512f46aad21a64b1ad53adae338f0ff3eae3b3647ff98f170bae7f',
+ 'codex_workbench.py': '8dc0505136371b1e6596fa304b2b7fdc7aee48ab1ae7efd59ef46824c63c20d8',
+ 'console_ui.py': '8c519f5fbf962ebf063462737aab5f3d19a54331dd37cbfc5c7a7deb690a0201',
+ 'deepseek.py': '2436aa1ba9cdeb5c607a5f84dbf995a920e9e69fcc877aa728144150ab0012c2',
+ 'dialog_center.py': 'f7f093c93fc8fe0801afd8a71d355529d0c47831dc5f6fd0244772f685eb9d02',
+ 'dialog_input.py': '60cc1f07e7b43abb2d7d651f1d09bb1cf6e9480aa1ce14c9b40ce932ca8946f3',
+ 'dialog_rpc.py': '0f6e6b8784e27ea220d41ce7f639d10bdcac62da36e99521aea630c6cef5696d',
+ 'documents.py': 'dc200c989da75c5fc45410a50a81953404fa14d0f5bd2d5b4dd6069ff73f4d22',
+ 'endpoint.py': '674c06c4f83edc14a66dca31a041fa88f00bc48a57b1f0a22130ed85fa6f924c',
  'engine24.json': '198e752ebf370bd344e0a1a85b20c881111ac2898b6b0617db35e72496c1d66b',
- 'evaluate_router.py': '29061b35e6f77411ddd085e1ddabff250ee7449d7d6ce8e86bd9f33c1bf80cc1',
+ 'evaluate_router.py': 'f303d1ea3fbb80c2cd0d16a0fb38d4f8b087617e8630550df765b8ab4f1ecc66',
  'examples/Codex-guidance.md': '99f1954ff780e687239a10971f4efbb772d07f11e26cc6f45b1ddc8da1c0bb32',
- 'examples/复盘示例.md': 'd5d7d924e0dc2df2e19463631b313c1e30c34a4a4269e146a1a2561b81536efe',
+ 'examples/复盘示例.md': '6316213233f98c26f14426b3c3ec6598466fdb969182d6e088e0656f69690ebf',
  'inbox.py': '1ed52a8020007c1cfd1c464656903587a214b96f7c48e354e473835b7fb81425',
- 'keyring_win.py': '47f776d43eea53517629d3e0055f1b19927e039eb7717e03bacca6a70418efd3',
- 'mcp_bridge.py': '8a49046af1fcd7954cceec6cc4d516991c288c66ac6ae96f1086e8c695a7c3f4',
- 'memories.py': '75c1866d9754d18607ed2f212cecc9497aa32e6ab91122dbd6b2aeb44bf9c845',
- 'model_service.py': '189975ed4440d8b77664580b43e89cd3c1e7b6126a63afb74d213ab944681af6',
+ 'keyring_win.py': '493ad7350a3218d3e34550c47f25a8f6c1f64a8e3896e300a95e994517f2325b',
+ 'mcp_bridge.py': '75fe39696114a4c45e61934a0c76861fd4e9bc2d8387bd7be71e7cd035465e31',
+ 'memories.py': 'f5bd8fe03ba4a9f42598778a662dd7a30975754ba7916d559a8e4ec9a77889b6',
+ 'model_service.py': '0100effebc4c4bf62d3caf47dc85f19a3c29eade2a85a806c1500bb977ed17f6',
  'paraphrase.json': '6e56821f27ba72da747e261947d62169be324743350c8b353e5a67f3c5815318',
- 'picker.py': '736d45844c0cf06e6c2c7577237c1033c9b64eac0e6a3f6e8e85a828533408fc',
- 'policy.py': '0f19811004fa7a7cd30525abd0d190accdcaf2ef29e3a4ed9cdef52c80b39ed0',
+ 'picker.py': '80ab81e0c468341b567eca03fd8a7f0d4f77c1eba22a4f3dfaa93a10e2874e30',
+ 'policy.py': 'f2c4f30ee99758864d2f6017e855ae34cc28d059942323939ec570d80285a145',
  'probe.json': 'f8fb6e7bf529472570070107872eef2a74424eed8a950736c3b60589d2d9a6e6',
  'regression50.json': '41d70e71d58e01902f60e5c0b7e3fd8ff89a9c37c86ad299d75931a62820002b',
- 'retrieval.py': '2781d7aa57b6928e092293ff2a1e3bd51b6ae9eaf886bd96f8cf2199bb0f7c12',
- 'router.py': 'b3ed407ab4b338eb088153b61f5ad6edb84abe12bde73fc10efba1e4222ac268',
- 'semantic.py': '1e90f60b1d3ac85e3213f8741f6792c14a68b7a1e81a2eaf4d217c0ff798380e',
- 'test_answers.py': 'a7eda80a0a99eff6e6bdf46f3fb038c583eb52795bc3db4f0cb2320686a69602',
+ 'retrieval.py': '1436bfdf03298f9e017980539711f51390d317a18fd080c093e34ebc05da431d',
+ 'router.py': 'dc891d267dc82468dc59b41b4790b188238ac04d2658f31f16497f5e1136e7ef',
+ 'semantic.py': '900554aec3ec874b6defecbd85e297697988caba4db7103c7708dae8a7624151',
+ 'test_answers.py': '367820b0145c7f3585178a31c9fb25dfd98a2cd586ea27b4060f34d0973f9401',
  'test_auto.py': 'a345f76119b8b7e686a81123c2fa7c724a1e2e347fbc1ff69319da63cc9f90a6',
- 'test_center.py': '69285fc78c6513db2aac95322a22ae10c6c1f4fa94fe8077b1dc47b715ac1956',
+ 'test_center.py': 'ba330268ed4cbe1b2fa1bb703afcf3d629610ba9b2477eabba6cc99f918089d8',
  'test_codex.py': '0e2e78b2a4d242dbde7908fb148d020bf76721e3ea796d32476542a394a692fc',
  'test_codex_auto.py': '91f9a35d6cd695a45788874f92c9b7f5fddd6ecb36bdfc1008bd7615957a0e29',
- 'test_dialog.py': 'c0cfa205624058307ebfb1b394dc0c1a6cf786bf0b888d34b5d507bebb2d77e6',
- 'test_documents.py': 'dbba19c0b9250ffbd5131f24a839d577c064c02c1c14db11a156cc9866e82a66',
+ 'test_dialog.py': 'e6847c5327f8d80118097c217c32fdc8aa95c945a721918ebe74912b1c4951fb',
+ 'test_documents.py': 'dcf9cf9ad34b37b3bad15d55b9d6866ecc92cb51a62dda57cd8ed1cc9616e0c7',
  'test_effort.py': '477036dc3ba2e5e3f9a553c4b855bfb2b9aeb1cc14689e98f17f03523ae3a885',
- 'test_http_relay.py': 'e7ad3120a4433be0f7a716406572d76bcc14d8ddc0e1fff4ff645dbc1fbc7541',
- 'test_live.py': '461c2a120c880ad839c7f1a38d3d8fd49c1731a4ada81a054a6e653f3f9ce953',
+ 'test_http_relay.py': 'a05224fbbb679e568b5d6f99b2faa53a4ca4e01004df78c3c1ce85c77c6116eb',
+ 'test_live.py': '85320fa429f5d19aed4357a403d146ef1334bfddc8afd23d19203b81676b5164',
  'test_mcp_args.py': 'f04e34fff80057f4c48736268e9ab49cdaf7a5038b09b959f4b817812bb33c60',
  'test_permissions.py': '8d8ba680a39e830df3dcc0f36a39319e1eee44edcdb36d8957e9c49c8acb20aa',
- 'test_picker.py': 'a35a6ff70a30cb40e03c3e47477d8d4b0d84e9dc45ecea2fabdae03e48bdff37',
- 'test_pir.py': '666f50c111fcd79840bab1fd7e3cc88813529acb8eb9663cca1975a3b40f9426',
+ 'test_picker.py': '378fc3b7ca5c7258b97afcdbebcc8b0610bc12dee2464877a379f8335b85ed7a',
+ 'test_pir.py': 'f254a5cf2316953bf07789490e51be3d2d27b36e3aad98c19f334f49870783c9',
  'test_router_model.py': '62a2405b1d09261fa88613c4eb5b4aac0af1ca3661308e644194814716a045b4',
  'test_settings.py': 'b315b02b6fccca8444bfbdb06398b4d6daedefb4e103ae1e3c15790c330b473b',
- 'test_v2.py': '63c91c4e894919f65219568101aa9a2c58a8dbd118f7821dd84d05aadab2f46a',
- 'test_v3.py': 'e99199c5d0b104ce58f4de93a01fb5324ac9ff386948875b24dddadbb91f51ee',
- 'test_v4.py': 'e4e723ac38fb6c8e89b748fe4dc1cd32bf52c2d26243771ec3690adb0d323db7',
- 'test_workbench.py': 'd35a42085796c772eec1e91c0c79915ea190576363f5fb165cee97c931aff3de',
- 'vault.py': 'cd581705f0da7696ccd33efbcd50bd61eb09289a686dab0d1f5dc9fb6f9ed502',
- 'web/app.js': 'dedd098439857d570a2f1c421c90d466b5b409a6acbfd72f96438f01d96a4610',
+ 'test_v2.py': '6e7f37f30cf6960d432addfe19db73662844ecbebdd03dcfc4662764d3bdd173',
+ 'test_v3.py': 'd286e7e591dd55c06757ab87a205de5f6de666012f5680d9379c74d2df9bea6c',
+ 'test_v4.py': '196260999a02d2e426c7bd2172a4bb4e6735f70dece37e25f913b53381188015',
+ 'test_workbench.py': '68fb94687bd058231bbb1df31d36ea8889d5bed6bc0192f91e4390a86c19bc2e',
+ 'vault.py': 'eabeadcf17fc87c2fa47d894d6ba6a3da8c42878bd9f3eb2d1d5709f6dd5ce2a',
+ 'web/app.js': 'fcde06124624b6720ec691a3a5d05a2ae8c908fcf4267bf5a881338f03079b9b',
  'web/code.min.css': '9f208d022102b1d0c7aebfecd8e42ca7997d5de636649d2b31ea63093d809019',
  'web/fonts/KaTeX_AMS-Regular.woff2': '0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308',
  'web/fonts/KaTeX_Caligraphic-Bold.woff2': 'de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c',
@@ -1900,14 +2022,14 @@ NEW={'.gitignore': '9e08061e44c472ec13fa741ddc5acec9dfbd9329e36b095a42e46112c77f
  'web/fonts/KaTeX_Size4-Regular.woff2': 'a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0',
  'web/fonts/KaTeX_Typewriter-Regular.woff2': '71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b',
  'web/highlight.min.js': '06304a5de1d3fa5b5d4029e6036b083d061e9f023f27e1ee9cc03a504fa92aba',
- 'web/index.html': 'bdf166ecceb12a043ffc390dd54b20790b09c6276e2cf176a764faf3a4dd2a2b',
+ 'web/index.html': 'e68ff3ebca175f9617d9c730287f6aca0e8e760ec615f2aca2bdd439958e2557',
  'web/katex.min.css': '00e0b094171b07f58422075f469b4feac2b2f7bce1aeec943c08da4d697f4dcf',
  'web/katex.min.js': 'fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc',
  'web/markdown-it.min.js': '477bf88cf6f75fe1d90c7e9f64e6494b4bb5f61c8502a13ac85257ec803f2d1c',
- 'web/render.js': '0ce0790a3a11a01cce8fc56a97f60273e83744178d38bed3b33803cfcee44cdc',
+ 'web/render.js': '99fdb0080e58f37db98c999364cae330816777042bcc7bff1fae7ae149314a94',
  'web/style.css': 'e5aec2464e4aabcc328c0ed3f080dd87c59130669425907c79f83d5c4fed7b88',
- 'workbench_settings.py': 'ea9768e72d18f600f0d44d0f2cf5435a766efe5f0f5f3ec38985c18cbe63b259',
- '先读我.txt': '402dc5f838ceb1b73784eed871b9a3a5db8f1b0238f30695084bf727bded7c0c'}
+ 'workbench_settings.py': 'df95f4e887f9f52b3e1a88cbebd96c57cb0745d38720d126acdae300d71f595a',
+ '先读我.txt': '9a4c06e04b2561b48eea4c9b935126b09e6a41a06f19777d3d6983c1ff7b5ba1'}
 # END GENERATED
 
 
@@ -1918,7 +2040,7 @@ def digest(raw):
 def plain(path):
     info=path.lstat()
     if path.is_symlink() or getattr(info,'st_file_attributes',0)&0x400:
-        raise RuntimeError('路径存在重定向，未写入。'+str(path))
+        raise RuntimeError('Redirected path, Nothing written.'+str(path))
 
 
 def read(path):
@@ -1926,7 +2048,7 @@ def read(path):
         return None
     plain(path)
     if not path.is_file() or path.stat().st_size>4_000_000:
-        raise RuntimeError('文件异常。'+str(path))
+        raise RuntimeError('Invalid file.'+str(path))
     return path.read_bytes()
 
 
@@ -1953,7 +2075,7 @@ def transaction(root,before,after,check):
         for name,value in after.items():
             path=root/name
             if read(path)!=before[name]:
-                raise RuntimeError('升级时发现文件已被改动。'+name)
+                raise RuntimeError('File changed during upgrade.'+name)
             if before[name]!=value:
                 commit(path,value)
                 changed.append(name)
@@ -1968,19 +2090,19 @@ def transaction(root,before,after,check):
             except Exception:
                 errors.append(name)
         if errors:
-            raise RuntimeError('部分文件需要从备份手动复原。'+str(errors))
-        print('已撤回此次程序文件改动。')
+            raise RuntimeError('Restore some files manually from backup.'+str(errors))
+        print('Program changes rolled back.')
         raise
 
 
 def check_dirs(root):
     if root.resolve()==(BUNDLE/'PIR').resolve():
-        raise RuntimeError('请将安装包完整解压到其他目录，例如 D:\\PIR-Setup，再运行。')
+        raise RuntimeError('Extract the entire archive to a different folder, Example D:\\PIR-Setup, then run.')
     for folder in [root,root/'data',root/'web',root/'web'/'fonts',root/'examples',root/'temp']:
         if os.path.lexists(folder):
             plain(folder)
             if not folder.is_dir():
-                raise RuntimeError('不是目录。'+str(folder))
+                raise RuntimeError('is not a directory.'+str(folder))
 
 
 def backup_db(root,folder):
@@ -1990,11 +2112,11 @@ def backup_db(root,folder):
     plain(file)
     with contextlib.closing(sqlite3.connect(file.resolve().as_uri()+'?mode=ro',uri=True)) as old:
         if old.execute('PRAGMA user_version').fetchone()[0]!=1:
-            raise RuntimeError('数据库版本不兼容，升级停止。')
+            raise RuntimeError('Incompatible database version, Upgrade stopped.')
         with contextlib.closing(sqlite3.connect(folder/'pir.sqlite3')) as new:
             old.backup(new)
             if new.execute('PRAGMA quick_check').fetchall()!=[('ok',)]:
-                raise RuntimeError('数据库备份检查失败。')
+                raise RuntimeError('Database backup check failed.')
 
 
 # R2: the 272-test development suite is available separately. Installation still
@@ -2114,13 +2236,13 @@ def run_checks(root,full=False,*,idle=None,limit=None,runner=RUNNER):
         args=[sys.executable,'-I','-u','-B','-X','utf8','-c',runner,*tests]
         with tempfile.NamedTemporaryFile(mode='wb',dir=BUNDLE,prefix='PIR-'+mode+'-',suffix='.log',delete=False) as f:
             log=Path(f.name)
-            f.write(('PIR 0.8.7 | '+mode+' | Python '+sys.version.split()[0]+'\n').encode())
+            f.write(('PIR 0.8.8 | '+mode+' | Python '+sys.version.split()[0]+'\n').encode())
             f.flush()
-        print('离线检查日志',log,flush=True)
+        print('Offline test log',log,flush=True)
         started=last=notice=time.monotonic()
         offset=0
         partial=b''
-        stage='启动 Python'
+        stage='Start Python'
         succeeded=False
         def read_progress():
             nonlocal last,offset,partial,stage,succeeded
@@ -2150,10 +2272,10 @@ def run_checks(root,full=False,*,idle=None,limit=None,runner=RUNNER):
                     read_progress()
                     now=time.monotonic()
                     if now-last>idle or now-started>limit:
-                        timeout='单项超时' if now-last>idle else '总时间超限'
+                        timeout='Individual test timed out' if now-last>idle else 'Time limit exceeded'
                         break
                     if now-notice>10:
-                        print(f'  等待 {int(now-last)} 秒 · {stage}',flush=True)
+                        print(f'  Waiting {int(now-last)} s · {stage}',flush=True)
                         notice=now
                     time.sleep(.12)
             finally:
@@ -2163,30 +2285,30 @@ def run_checks(root,full=False,*,idle=None,limit=None,runner=RUNNER):
                 read_progress()
             if timeout:
                 out.write((timeout+' · '+stage+'\n').encode('utf8'))
-                raise RuntimeError(f'{timeout} · {stage}。详情见 {log}')
+                raise RuntimeError(f'{timeout} · {stage}. Details in {log}')
         if proc.returncode or not succeeded:
             tail=log.read_bytes().decode('utf8','replace')[-1600:]
             print(tail,flush=True)
-            raise RuntimeError('离线检查未通过。详情见 '+str(log))
+            raise RuntimeError('Offline tests failed. Details in '+str(log))
 
 
 def verify_files(root):
     for n,h in NEW.items():
         if digest(read(root/n))!=h:
-            raise RuntimeError('文件校验失败。'+n)
+            raise RuntimeError('File verification failed.'+n)
 
 
 def verify(root):
-    print('检查已安装的程序文件…',flush=True)
+    print('Verify installed files…',flush=True)
     verify_files(root)
     if os.name=='nt':
-        print('检查 Run.cmd 启动…',flush=True)
+        print('Check Run.cmd Start…',flush=True)
         shell=str(Path(os.environ['SystemRoot'])/'System32'/'cmd.exe')
         check=subprocess.run([shell,'/d','/c','Run.cmd','--help'],cwd=root,stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
         if check.returncode or b'--semantic-service' not in check.stdout:
-            raise RuntimeError('Run.cmd 启动检查未通过。')
-    print('执行安装必检，完整 285 项可用解压目录中的 Full-Test.cmd 单独运行。',flush=True)
+            raise RuntimeError('Run.cmd Startup check failed.')
+    print('Running installation checks. Run Full-Test.cmd separately for all 285 tests.',flush=True)
     run_checks(root)
     verify_files(root)
 
@@ -2197,98 +2319,98 @@ def install(root):
     for n,h in NEW.items():
         v=read(BUNDLE/'PIR'/n)
         if v is None or digest(v)!=h:
-            raise RuntimeError('安装包文件不完整，请重新解压。'+n)
+            raise RuntimeError('Missing installation files, Extract again.'+n)
         payload[n]=v
     if not payload:
-        raise RuntimeError('安装清单为空。')
+        raise RuntimeError('Empty installation manifest.')
     if not root.exists():
         root.mkdir()
     before={n:read(root/n) for n in NEW}
     hashes={n:digest(v) for n,v in before.items() if v is not None}
     if hashes==NEW:
         verify(root)
-        print('当前已是 0.8.7。')
+        print('Already installed 0.8.8.')
         return None
     upgrade=before['app.py'] is not None
     if not upgrade and (any(root.iterdir())):
-        raise RuntimeError('目标非空且没有找到 PIR。请保留原文件并检查目录。')
+        raise RuntimeError('Destination is not empty and lacks PIR. Keep existing files and verify the folder.')
     if upgrade:
         OLD=next((x for x in BASES if x.get('app.py')==hashes.get('app.py') and x.get('codex_dialog.py')==hashes.get('codex_dialog.py')),None)
         if not OLD:
-            raise RuntimeError('当前升级器适用于 PIR 0.1.2、0.2.0、0.3.0、0.4.0（含 R2）、0.4.1 、0.4.2 、0.5.0 、0.5.1 、0.5.2 、0.6.0 、0.6.1 、0.7.0 、0.7.1 、0.8.0 、0.8.1 、0.8.2 、0.8.3 、0.8.4、0.8.5 或 0.8.5 SolFix。检测到其他版本或更改。')
+            raise RuntimeError( 'Installer supports PIR 0.1.2, 0.2.0, 0.3.0, 0.4.0(including R2), 0.4.1 , 0.4.2 , 0.5.0 , 0.5.1 , 0.5.2 , 0.6.0 , 0.6.1 , 0.7.0 , 0.7.1 , 0.8.0 , 0.8.1 , 0.8.2 , 0.8.3 , 0.8.4, 0.8.5, 0.8.5 SolFix, 0.8.6 and 0.8.7. Another version or modification detected.')
         for n,h in hashes.items():
             if h!=OLD.get(n):
-                raise RuntimeError('遇到同名或本地修改的文件，已保留原文件并停止。'+n)
+                raise RuntimeError('Local file conflict, Original files preserved. Installation stopped.'+n)
         for n in OLD:
             if n not in hashes and n.endswith(('.py','.cmd','.js','.css','.html')):
-                raise RuntimeError('缺少必要原文件。'+n)
+                raise RuntimeError('Missing original file.'+n)
     backup=None
     if upgrade:
-        backup=Path(tempfile.mkdtemp(prefix='backup-before-0.8.7-'+time.strftime('%Y%m%d-%H%M%S')+'-',dir=root))
-        print('升级前备份目录',backup,flush=True)
+        backup=Path(tempfile.mkdtemp(prefix='backup-before-0.8.8-'+time.strftime('%Y%m%d-%H%M%S')+'-',dir=root))
+        print('Backup folder',backup,flush=True)
         for n,raw in before.items():
             if raw is not None:
                 dest=backup/'files'/n
                 commit(dest,raw)
                 if read(dest)!=raw:
-                    raise RuntimeError('原文件备份校验失败。')
+                    raise RuntimeError('Backup verification failed.')
         backup_db(root,backup)
         (backup/'saved.json').write_text(json.dumps(hashes),encoding='utf-8')
-    print('正在更新程序并运行离线自检…',flush=True)
+    print('Updating files and running offline tests…',flush=True)
     transaction(root,before,payload,lambda:verify(root))
     return backup
 
 
 def rollback(root):
     check_dirs(root)
-    candidates=sorted((p for p in root.glob('backup-before-0.8.7-*') if (p/'saved.json').is_file()),
+    candidates=sorted((p for p in root.glob('backup-before-0.8.8-*') if (p/'saved.json').is_file()),
                       key=lambda p:p.stat().st_mtime_ns,reverse=True)
     if not candidates:
-        raise RuntimeError('没有可用的升级前程序备份。')
+        raise RuntimeError('No backup available.')
     b=candidates[0]
     plain(b)
     saved=json.loads(read(b/'saved.json'))
     OLD=next((x for x in BASES if x['app.py']==saved.get('app.py') and x.get('codex_dialog.py')==saved.get('codex_dialog.py')),None)
-    if not OLD:raise RuntimeError('无法验证旧版本。')
+    if not OLD:raise RuntimeError('Cannot verify previous version.')
     data=root/'data'/'pir.sqlite3'
     if data.is_file():
         with contextlib.closing(sqlite3.connect(data.resolve().as_uri()+'?mode=ro',uri=True)) as db:
             tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             if 'agent_hook.py' not in OLD and 'pir_auto' in tables and db.execute('SELECT 1 FROM pir_auto LIMIT 1').fetchone():
-                raise RuntimeError('回退前请先运行 Automation.cmd 选 2，移除钩子和绑定。')
+                raise RuntimeError('Before rolling back run Automation.cmd choose 2, Remove hooks and mappings.')
             if 'pir_access' in tables and db.execute("SELECT 1 FROM pir_access WHERE expires>=date('now','localtime')").fetchone():
                 if 'mcp_bridge.py' not in OLD or ('cloud.py' not in OLD and 'pir_privacy' in tables and db.execute('SELECT 1 FROM pir_privacy WHERE level=3').fetchone()):
-                    raise RuntimeError('先在工作台撤销尚未到期的客户端授权。旧版没有 L3 保护。')
+                    raise RuntimeError('Revoke active client grants in the workspace first. Previous version lacks L3 protection.')
             if 'mcp_bridge.py' not in OLD and 'pir_span' in tables and db.execute("SELECT 1 FROM pir_span WHERE starts>date('now','localtime') AND voided=0").fetchone():
-                raise RuntimeError('旧版可能提前显示未来记忆。请先处理未生效记录，再回退。')
+                raise RuntimeError('Older versions may show future memories early. Review pending records, before rollback.')
     hooks=Path(os.environ.get('CODEX_HOME') or Path.home()/'.codex')/'hooks.json'
     if 'agent_hook.py' not in OLD and hooks.is_file() and b'agent_hook.py' in hooks.read_bytes() and root.as_posix().encode() in hooks.read_bytes():
-        raise RuntimeError('回退前请运行 Automation.cmd 选 2，移除用户钩子。')
+        raise RuntimeError('Before rollback run Automation.cmd choose 2, Remove user hooks.')
     current={n:read(root/n) for n in NEW}
     prior={}
     for n,h in NEW.items():
         if current[n] is None or digest(current[n])!=h:
-            raise RuntimeError('当前版本已变化，停止以保护你的更改。'+n)
+            raise RuntimeError('Current version changed, Stopped to protect your changes.'+n)
         raw=read(b/'files'/n)
         if raw is None:
             if n in saved or (n in OLD and n.endswith(('.cmd','.py','.css','.js','.html'))):
-                raise RuntimeError('备份缺失。'+n)
+                raise RuntimeError('Missing backup.'+n)
         elif digest(raw)!=OLD.get(n):
-            raise RuntimeError('备份内容异常。'+n)
+            raise RuntimeError('Invalid backup.'+n)
         prior[n]=raw
     def check():
         if any(read(root/k)!=val for k,val in prior.items()):
-            raise RuntimeError('回退校验失败。')
+            raise RuntimeError('Rollback verification failed.')
     transaction(root,current,prior,check)
-    print('已恢复升级前的程序。保留现有数据库与模型。')
+    print('Restored previous version. Database and models preserved.')
 
 
 def main():
     if os.name!='nt' or sys.version_info<(3,10):
-        raise RuntimeError('本安装器需要 Windows 和 Python 3.10 或更新版本。')
+        raise RuntimeError('Installer requires Windows and Python 3.10 or later.')
     sqlite3.connect(':memory:').execute('CREATE VIRTUAL TABLE t USING fts5(x)')
     if '--full-test' in sys.argv:
-        print('在解压目录进行完整离线诊断，不更新现有程序。',flush=True)
+        print('Running full offline diagnostics in the extracted folder, Installation unchanged.',flush=True)
         verify_files(BUNDLE/'PIR')
         run_checks(BUNDLE/'PIR',True)
         return
@@ -2296,21 +2418,21 @@ def main():
         with socket.socket() as s:
             s.settimeout(.7)
             if s.connect_ex(('127.0.0.1',port))==0:
-                raise RuntimeError(f'端口 {port} 仍在使用，请先在 Start.cmd 窗口按 Ctrl+C，稍后重试。')
-    print('PIR 0.8.7 |',TARGET)
+                raise RuntimeError(f'Port {port} still in use, First Start.cmd window press Ctrl+C, Try again later.')
+    print('PIR 0.8.8 |',TARGET)
     if '--rollback' in sys.argv:
-        if input('回退到升级前的程序？将保留数据库、新增记录和模型。输入 Y 确认。').strip().lower()=='y':
+        if input('Restore the previous version? Keep database, new records and models. Type Y to confirm.').strip().lower()=='y':
             rollback(TARGET)
         return
     install(TARGET)
-    print('PIR 0.8.7 INSTALL OK')
-    print('双击 D:\\PIR\\Start.cmd。若本机模型已在 11439 运行，无需重复启动。')
+    print('PIR 0.8.8 INSTALL OK')
+    print('Double-click D:\\PIR\\Start.cmd. If the model service is running on port 11439, leave it open.')
 
 
 if __name__=='__main__':
     try:
         main()
     except KeyboardInterrupt:
-        sys.exit('已取消。')
+        sys.exit('Cancelled.')
     except Exception as e:
         sys.exit('PIR ERROR | '+str(e))

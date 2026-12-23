@@ -44,15 +44,15 @@ def mask(text):
 
 
 def choose(q,route):
-    if route not in ('ask','chat','clarify'):return 'local','检索、记忆和草稿仅本机执行'
-    if blocked(q):return 'local','本地限制或敏感格式'
-    if HARD.search(q) or EXPERIMENT.search(q) or len(q)>=1800:return 'deep','深度推理或长问题'
-    if MEDIUM.search(q) or len(q)>=420 or (route=='ask' and len(q)>=70):return 'flash','分析、设计或长文本任务'
-    return 'local','短问答或意图待确认'
+    if route not in ('ask','chat','clarify'):return 'local','Search, Memory and drafts stay local'
+    if blocked(q):return 'local','Local-only or sensitive data'
+    if HARD.search(q) or EXPERIMENT.search(q) or len(q)>=1800:return 'deep','Complex reasoning or long question'
+    if MEDIUM.search(q) or len(q)>=420 or (route=='ask' and len(q)>=70):return 'flash','Analysis, design or long-form task'
+    return 'local','Short question or unclear intent'
 
 
 def cost_setting(value):
-    if not re.fullmatch(r'\d{1,5}(?:\.\d{1,2})?',str(value)):raise ValueError('预算应为 0 至 99999.99 元，最多两位小数。')
+    if not re.fullmatch(r'\d{1,5}(?:\.\d{1,2})?',str(value)):raise ValueError('Budget must be 0 through 99999.99 CNY, Up to two decimal places.')
     return int(Decimal(str(value))*1000000)
 
 
@@ -116,29 +116,29 @@ class Gateway:
                 if (any(type(cfg[k])!=bool for k in ('enabled','auto','fallback'))
                     or cfg['storage'] not in ('session','windows') or type(cfg['limit'])!=int
                     or cfg['limit'] not in LIMITS):
-                    raise ValueError('云端设置无效。')
+                    raise ValueError('Invalid cloud settings.')
                 cfg.update(daily=cost_setting(data.get('daily')),monthly=cost_setting(data.get('monthly')))
                 new=field(data.get('key',''),256,False)
                 target=endpoint.base(data.get('base',old['base']))
                 if target.startswith('http://') and cfg['enabled']:
                     if data.get('acceptHttp') is not True:
-                        raise ValueError('启用前请勾选允许局域网 HTTP 明文传输。')
+                        raise ValueError('Allow LAN access before enabling HTTP Unencrypted.')
                     cfg['approved_http']=target
                 else:
                     cfg['approved_http']=''
                 changed=target!=old['base']
                 custom=target!=endpoint.OFFICIAL
                 aliases=data.get('models',old['models'])
-                if not isinstance(aliases,dict):raise ValueError('请检查模型 ID。')
+                if not isinstance(aliases,dict):raise ValueError('Check the model ID.')
                 cfg.update(base=target,compat=custom and data.get('compat',old['compat']) is True,
                            models={k:endpoint.model(aliases.get(k,v)) if custom else v for k,v in deepseek.MODELS.items()})
                 if changed and (data.get('acceptTarget') is not True or not new):
-                    raise ValueError('更换 API 地址须确认目标并重新输入该站点的密钥。')
+                    raise ValueError('Changing the API address requires confirmation and a new key.')
                 if new:keyring_win.validated(new)
                 if changed and new and new==self.key(old):
-                    raise ValueError('请使用新站点独立签发的密钥，不能转用旧站密钥。')
-                if not new and cfg['storage']!=old['storage']:raise ValueError('更换保存位置需要重新输入密钥。')
-                if cfg['enabled'] and not (new or self.key(old)):raise ValueError('启用前请在本机输入 DeepSeek 密钥。')
+                    raise ValueError('Use a key issued by the new provider, Do not reuse the previous key.')
+                if not new and cfg['storage']!=old['storage']:raise ValueError('Enter the key again to change storage.')
+                if cfg['enabled'] and not (new or self.key(old)):raise ValueError('Before enabling enter your DeepSeek key.')
                 if new:
                     if cfg['storage']=='windows':
                         keyring_win.manage(self.namespace(cfg),'write',new)
@@ -170,7 +170,7 @@ class Gateway:
         with self.lock:
             raw=self.pending.get(field(key,60))
             if not raw or raw[0]<time.monotonic() or raw[1]!=kind:
-                raise ValueError('预览已过期或已经使用，请重新运行。')
+                raise ValueError('Preview expired or already used, Run again.')
             if consume:self.pending.pop(key)
             return raw[2]
 
@@ -185,14 +185,14 @@ class Gateway:
             from workbench_settings import privacy as default_levels
             privacy=default_levels(self.v)['question']
         if engine not in ('policy','local','auto','flash','deep','codex') or type(privacy)!=int or privacy not in range(4):
-            raise ValueError('不支持的模型或隐私级别。')
+            raise ValueError('Unsupported model or privacy level.')
         prefix=COMMAND.fullmatch(text)
         if prefix:
             name=prefix[1].lower()
             text=field(prefix[2],3000)
             command={'cloud':'flash'}.get(name,name)
             if engine!='local' or command=='local':engine=command
-        if COMMAND.match(text):raise ValueError('每次仅指定一个模型命令。')
+        if COMMAND.match(text):raise ValueError('Use one model command per request.')
         with self.v.connect() as db:cfg=config(db)
         if engine=='policy':
             engine='local'
@@ -204,22 +204,22 @@ class Gateway:
         if prefix and engine in ('flash','deep','codex') and mode=='auto' and not router.CMD.match(text):mode='chat'
         decision=router.workbench(self.v,text,mode,project,data.get('knowledge','smart'))
         if engine in ('flash','deep','codex') and decision[0]=='clarify' and mode=='auto' and not router.CMD.match(text):
-            decision=('chat','已选择回答引擎，未指定资料',text)
+            decision=('chat','Answer engine selected, No sources selected',text)
         route,reason,q=decision
-        why='手动选择'
+        why='Manual selection'
         if engine=='auto':
             engine,why=choose(q,route)
             if route=='clarify' and engine!='local' and not router.CMD.match(text) and mode=='auto':
                 # No implied authorization to access stored documents.
                 route='chat'
-                decision=(route,'通用复杂问题，不查库',q)
-        if privacy==3 or blocked(q):engine,why='local','L3、本地限制或疑似敏感格式'
-        if route not in ('chat','ask') and privacy!=3 and not blocked(q):engine,why='local','不外发检索、记忆、草稿或待确认请求'
+                decision=(route,'Complex general question, no retrieval',q)
+        if privacy==3 or blocked(q):engine,why='local','L3, Local-only or potentially sensitive'
+        if route not in ('chat','ask') and privacy!=3 and not blocked(q):engine,why='local','No external search, Memory, draft or pending request'
         local=engine=='local'
         result=router.run(self.v,text,mode,project,decision=decision,preview=not local)
         result['execution']=dict(engine=engine,reason=why)
         result['privacy']=privacy
-        if local and why=='手动选择':result['execution']['reason']='本地优先或指定本机'
+        if local and why=='Manual selection':result['execution']['reason']='Local preferred or required'
         for candidate in result['candidates']:candidate['privacy']=max(2,privacy)
         epoch=data.get('historyEpoch')
         if not isinstance(epoch,str) or len(epoch)>32:epoch=None
@@ -235,7 +235,7 @@ class Gateway:
                 refs.append(dict(id=h['id'],rev=h['rev'],project=h['project'],pos=h['pos'],level=level,
                                  snippet=mask(h['snippet']),title=h['title']))
         if route=='ask' and not refs:
-            if result['hits']:result['warning']='命中资料均为 L3 或含受限信息，不可外发。可以改用本机处理。'
+            if result['hits']:result['warning']='All matches are L3 or contain restricted data, External sharing blocked. Try a local model.'
             return result
         seed=dict(epoch=epoch,project=project,refs=refs,route=route,level=privacy,engine=engine,revision=cfg['revision'])
         is_codex=engine=='codex'
@@ -254,25 +254,25 @@ class Gateway:
     def quote(self,data):
         seed=self.take(data.get('draft'),'draft')
         text=field(data.get('question'),3000)
-        if blocked(text):raise ValueError('问题含本地限制或敏感格式，已阻止外发。')
+        if blocked(text):raise ValueError('Question is local-only or sensitive, External sharing blocked.')
         selected=data.get('selected',[])
-        if not isinstance(selected,list) or len(selected)>5:raise ValueError('片段无效。')
-        if seed['route']=='ask' and not selected:raise ValueError('依据资料回答须至少勾选一个片段。')
+        if not isinstance(selected,list) or len(selected)>5:raise ValueError('Invalid excerpt.')
+        if seed['route']=='ask' and not selected:raise ValueError('Select at least one excerpt to answer from sources.')
         log=dict(epoch=seed['epoch'],q=mask(text),project=seed['project'],route=seed['route'],engine=seed['engine'])
         used=[]
         parts=[]
         indices=set()
         with self.v.connect() as db:
             cfg=config(db)
-            if cfg['revision']!=seed['revision']:raise ValueError('配置已修改，请重新运行。')
+            if cfg['revision']!=seed['revision']:raise ValueError('Settings changed, Run again.')
             for x in selected:
                 i=x.get('index') if isinstance(x,dict) else None
-                if type(i)!=int or i not in range(len(seed['refs'])) or i in indices:raise ValueError('片段选择无效。')
+                if type(i)!=int or i not in range(len(seed['refs'])) or i in indices:raise ValueError('Invalid selection.')
                 indices.add(i)
                 ref=seed['refs'][i]
-                if level_of(db,ref)!=ref['level']:raise ValueError('资料已变更或不再有效。')
+                if level_of(db,ref)!=ref['level']:raise ValueError('Source changed or expired.')
                 part=field(x.get('text'),640)
-                if blocked(part):raise ValueError('片段含敏感格式或本地限制，已阻止外发。')
+                if blocked(part):raise ValueError('Excerpt is sensitive or local-only, External sharing blocked.')
                 used.append(ref)
                 parts.append(mask(part))
             if seed['engine']=='codex':
@@ -285,11 +285,11 @@ class Gateway:
                 return dict(ticket=ticket,body=body,level=level,allowed=True,ready=True,codex=True,
                             target='Codex CLI · ChatGPT')
             limit=data.get('limit',cfg['limit'])
-            if type(limit)!=int or limit not in LIMITS+(32768,):raise ValueError('本次输出上限无效。')
+            if type(limit)!=int or limit not in LIMITS+(32768,):raise ValueError('Invalid output limit.')
             body=deepseek.payload(seed['engine'],mask(text),parts,limit)
             effort=data.get('effort',body['reasoning_effort'])
             if effort not in (('none','high') if seed['engine']=='deep' else ('none',)):
-                raise ValueError('不支持此思考选项。')
+                raise ValueError('Unsupported reasoning option.')
             body['reasoning_effort']=effort
             if data.get('live') is True:
                 body.update(stream=True,stream_options=dict(include_usage=True))
@@ -315,30 +315,30 @@ class Gateway:
             # At most one paid call for all previews of this draft.
             self.take(job['draft'],'draft',True)
             cfg=config(db)
-            if (not job.get('codex') and not cfg['enabled']) or cfg['revision']!=job['revision']:raise ValueError('云端未开启或配置已变更。')
-            if job['level']==2 and data.get('private') is not True:raise ValueError('请单独确认私人片段。')
-            if any(level_of(db,r)!=r['level'] for r in job['refs']):raise ValueError('内容已变更或过期，未发送。')
+            if (not job.get('codex') and not cfg['enabled']) or cfg['revision']!=job['revision']:raise ValueError('Cloud disabled or settings changed.')
+            if job['level']==2 and data.get('private') is not True:raise ValueError('Confirm private excerpts separately.')
+            if any(level_of(db,r)!=r['level'] for r in job['refs']):raise ValueError('Content changed or expired, Not sent.')
             if job.get('codex'):
                 key=self.key(cfg)
-                if key and key in job['body']['input']:raise ValueError('检测到密钥，已阻止发送。')
+                if key and key in job['body']['input']:raise ValueError('Secret detected, Send blocked.')
                 return None,job,None,cfg
             if cfg['base'].startswith('http://') and (cfg['approved_http']!=cfg['base'] or data.get('acceptHttp') is not True):
-                raise ValueError('未确认向此地址明文发送，已拦截。')
+                raise ValueError('Plain HTTP to this address has not been approved, Blocked.')
             date=today()
-            if not within(cfg,totals(db,date),job['amount']):raise ValueError('超过日预算或月预算，未发送。')
+            if not within(cfg,totals(db,date),job['amount']):raise ValueError('Daily or monthly budget exceeded, Not sent.')
             key=self.key(cfg)
-            if not key:raise ValueError('当前工作台未配置密钥，未发送。')
-            if key in deepseek.encode(job['body']).decode():raise ValueError('检测到密钥，已阻止发送。')
+            if not key:raise ValueError('No key for this session, Not sent.')
+            if key in deepseek.encode(job['body']).decode():raise ValueError('Secret detected, Send blocked.')
             cursor=db.execute("""INSERT INTO pir_usage(day,stamp,model,amount,status)
                  VALUES(?,?,?,?,?)""",(date,dt.datetime.now().isoformat(timespec='seconds'),
-                                       job['body']['model'],job['amount'],'预留中'))
+                                       job['body']['model'],job['amount'],'Reserved'))
             ident=cursor.lastrowid
             db.execute('INSERT INTO pir_cloud_detail(id,cap,effort) VALUES (?,?,?)',
                        (ident,job['body']['max_tokens'],job['body'].get('reasoning_effort','none')))
             return ident,job,key,cfg
 
     def send(self,data,report=None):
-        if data.get('confirm') is not True:raise ValueError('需要明确确认云端调用。')
+        if data.get('confirm') is not True:raise ValueError('Explicit confirmation required for cloud use.')
         ident,job,key,cfg=self.reserve(data)
         result=self.execute(ident,job,key,cfg,report)
         answer_log.capture(self,result,**job['log'],level=job['level'],refs=job['refs'])
@@ -353,11 +353,11 @@ class Gateway:
             if job['refs']:
                 refs=re.findall(r'\[(\d+)\]',result['answer'])
                 if not refs or not set(refs)<={str(i+1) for i in range(len(job['refs']))}:
-                    result['warning']='引用缺失或编号越界，请核对片段。'
+                    result['warning']='Missing or invalid citations, Check the excerpts.'
             return result
         start=time.monotonic()
         usage=None
-        status='用量未知'
+        status='Usage unknown'
         end=thinking=None
         warning=''
         answer=''
@@ -373,30 +373,30 @@ class Gateway:
             usage=deepseek.charge(body,response,job['rate'])
             end,thinking=deepseek.diagnostics(response)
             answer,warning=deepseek.answer(response)
-            answer=answer.replace(key,'[密钥]')
-            if end=='length':status='已截断'
-            elif end=='interrupted':status='中断，部分正文'
-            elif usage:status='完成'
+            answer=answer.replace(key,'[key]')
+            if end=='length':status='Truncated'
+            elif end=='interrupted':status='Interrupted, Partial answer'
+            elif usage:status='Done'
             if job['refs']:
                 refs=re.findall(r'\[(\d+)\]',answer)
                 if not refs or not set(refs)<={str(i+1) for i in range(len(job['refs']))}:
-                    warning+=' 引用缺失或编号越界，请核对片段。'
+                    warning+=' Missing or invalid citations, Check the excerpts.'
         except deepseek.Failure as exc:
-            warning=str(exc)+'。未自动重试。'
+            warning=str(exc)+'. No automatic retry.'
             if not exc.uncertain:usage=(0,0,0)
-            status='失败' if usage else '用量未知'
-            if end=='length':status='触限无正文'
-            elif end is not None:status='无可用正文'
-        if end=='interrupted' and not answer:status='流中断无正文'
+            status='Failed' if usage else 'Usage unknown'
+            if end=='length':status='Limit reached without an answer'
+            elif end is not None:status='No answer'
+        if end=='interrupted' and not answer:status='Stream ended without an answer'
         if end=='length':
             if usage and usage[1]>=body['max_tokens']:
-                warning+=' 已用满本次输出上限。'
-                if thinking==usage[1]:warning+=' 接口报告输出全部用于思考。'
-            else:warning+=' 可能达到输出或上下文限制。'
-            warning+=' 可重新运行，调高本次上限或缩短任务。再次发送需重新确认，可能另行收费。'
+                warning+=' Output limit reached.'
+                if thinking==usage[1]:warning+=' All output tokens went to reasoning.'
+            else:warning+=' Output or context limit may have been reached.'
+            warning+=' Try again, Increase the limit or shorten the task. Sending again requires confirmation, Additional charges may apply.'
         elapsed=round((time.monotonic()-start)*1000)
         a,b,billed=usage or (None,None,job['amount'])
-        if not usage:warning+=' 未获可靠用量，保留本次预算预估。'
+        if not usage:warning+=' Usage unavailable, Estimated cost remains reserved.'
         with self.v.connect(True) as db:
             db.execute('UPDATE pir_usage SET amount=?,input=?,output=?,elapsed=?,status=? WHERE id=?',
                        (billed,a,b,elapsed,status,ident))
@@ -413,10 +413,10 @@ class Gateway:
                     answer=router.generate(local,body['messages'][0]['content'],body['messages'][1]['content'])
                     fallback=True
                     model=local
-                    warning+=' 已用本地模型处理相同的审核文本。'
-                except router.ModelError:warning+=' 本机模型也不可用。'
+                    warning+=' Local model used the same reviewed text.'
+                except router.ModelError:warning+=' Local model also unavailable.'
                 local_ms=round((time.monotonic()-local_start)*1000)
-            else:warning+=' 未设置本机模型或文本超出本地上下文。'
+            else:warning+=' Local model missing or context too long.'
         return dict(answer=answer,model=model,warning=warning,amount=billed,input=a,output=b,ms=elapsed,
                     local_ms=local_ms,cap=body['max_tokens'],effort=body.get('reasoning_effort','none'),ended=end,reasoning=thinking,
                     cloud_model=body['model'],status=status,fallback=fallback,used=len(job['refs']))

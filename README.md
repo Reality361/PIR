@@ -1,124 +1,63 @@
-# PIR · 个人知识、记忆与模型路由
+# PIR · Personal knowledge, memory and model routing
 
-**Windows x64 · 0.8.7 · Python 3.10+ · SQLite FTS5**
+**0.8.8 · English interface · Windows x64 · Python 3.10+ · SQLite FTS5**
 
-把课程笔记、工作表和项目约定放在本机。提问时，PIR 可以找出原文、按资料回答，或把你确认的片段交给云端模型。写代码时，它还能为 Codex 选择模型与思考强度，并在下一次开发时找回项目进度。
+PIR gives you a searchable library on your computer and a terminal for routed Codex conversations. You can look up a decision without an AI service, ask a model to answer from selected passages, or choose a different Codex model for each turn of a coding session.
 
-[快速体验](#快速体验) · [工作台](#工作台) · [用-codex-开发](#用-codex-开发) · [数据边界](#数据边界) · [更新记录](CHANGELOG.md)
+## Install or update
 
-## Dialog-Codex 0.8.7
+1. Install Python 3.10 or newer with SQLite FTS5 support. The core app uses the Python standard library. Ollama and Codex CLI are optional and installed separately.
+2. Extract the entire package outside `D:\PIR`, for example to `D:\Downloads\PIR-English`. Close active PIR and Dialog-Codex sessions. Stop the workspace with Ctrl+C.
+3. Run **Install.cmd** from the extracted folder. It checks the release files and installs to `D:\PIR`. An upgrade backs up recognized program files and the database. If it reports a local modification, keep the original and compare it with the release before proceeding.
+4. Open **D:\PIR\Start.cmd**. Keep the terminal open and use its complete private link, including the part after `#`. A new launch creates a new key.
 
-在项目目录启动 `D:\PIR\Dialog-Codex.cmd`，每轮输入可跨行，另起一行 `/send` 提交。详情见[配置中心](PIR/DIALOG-086.md)。
+To run without installing, open **PIR/Start.cmd** in a separate extracted copy. That copy uses its own data folder. **Rollback.cmd** restores program files from the most recent backup for this update. It keeps the current database and models.
 
-| 目标 | 命令 |
+## Try it without a model
+
+In **Router**, click **Save a preference**, review the draft and save it. Run `/recall conclusions` to find the record. In **Knowledge**, import the Markdown review note from the examples folder. Try `/find biweekly review` and look for the time **16:30**. You can enter questions and store documents in Chinese or English.
+
+| Workspace | What you can do |
 | --- | --- |
-| 列出当前服务和候选 | `/provider`、`/models` |
-| 绑定目录外模型 | `/map standard MODEL_ID`，再用 `/save` 保存 |
-| 配置推理强度与备用模型 | `/config`、`/effort deep high`、`/backup deep MODEL_ID` |
-| 查看权限及审批次数 | `/permissions` |
-| 申请在当前项目写入 | `/workspace`，核对路径后输入 `WRITE`。这会新建会话，不继承前文。 |
+| Router | Choose an intent and engine, check sources, adjust reasoning effort and review answer history. |
+| Knowledge | Import text, Markdown, DOCX, XLSX, PPTX, CSV or TSV. Review extracted text and select sheets before saving. |
+| Memory | Review candidates, resolve overlaps, track effective dates and inspect revisions. |
+| Codex | Preview the task tier locally, review proposals and manage folder bindings. |
+| Models & data | Configure Ollama, embeddings, DeepSeek, privacy defaults, MCP access and backups. |
 
-四档中极深档用 `/ultra` 显式指定。目录可见不保证可调用，`/test-models` 确认后会使用服务额度。切换服务会离开原会话。请使用各自的认证环境变量，不要提交密钥、对话、个人映射或数据库。
+Use **Sources first** for questions that require evidence. PIR stops when it finds none. Use `/chat` for a general answer without retrieval. **Review request** shows the outgoing payload before confirmation.
 
-## 快速体验
+## Code in a terminal
 
-1. 新用户将仓库中的完整 `PIR` 子目录复制到独立运行目录，例如 `D:\PIR`。已有安装时，先退出工作台和相关 Codex 客户端，从仓库根目录运行 [Install.cmd](Install.cmd) 升级。安装器的目标是 `D:\PIR`，不要用源码覆盖个人库。
-2. 双击运行目录中的 `Start.cmd`，保留终端窗口，使用它打开的本机页面。需带 SQLite FTS5 的 Python 3.10+，首次启动可按提示获取嵌入版。自动接入 Codex 建议使用 Python 3.11+。
-3. 在「知识库」导入 [复盘示例](PIR/examples/复盘示例.md)。保持 L3，在「路由台」输入 `/find 双周复盘`。应能从原文找到隔周周五 16:30 和图书馆 B 区。
-4. 输入 `记住：我习惯先看结论，再看推导。`，审核后保存。再输入 `/recall 结论`，检查已生效的记忆。
-
-以上操作无需模型或 API 密钥。配置本机回答模型后，再试 `/ask 双周复盘要准备哪些材料？`，对照引用核实回答。
-
-## 工作台
-
-| 想完成的事 | 入口 | 实际操作 |
-| --- | --- | --- |
-| 找资料、问问题、记录偏好 | **路由台** | 选择项目，输入问题。查看路由理由、原文和引用，必要时改选操作 |
-| 整理课程、技术文档和项目表格 | **知识库** | 本机预览 DOCX、XLSX、PPTX、CSV、TSV、Markdown 或 TXT，选择要保留的工作表 |
-| 管理会变化的事实和约定 | **个人记忆** | 提取并审核候选，设置生效日、到期日，解决冲突，查看时间线和修订历史 |
-| 预演编程任务、检查自动记忆 | **Codex 助手** | 查看建议档位和相关摘录，配置本机路由模型，检查目录绑定，审核进度候选 |
-| 接入模型、管理权限 | **模型与数据** | 配置 Ollama、向量索引、DeepSeek 兼容接口、预算、MCP 授权和备份 |
-
-**路由台可以直接得到回答。Codex 助手的网页预览只显示建议和材料。** 想让 Codex 在仓库里运行测试、改代码或接续上次的任务，请从项目目录启动下面的终端入口。
-
-### 同一份资料，三种用法
-
-假设你在做一个课程管理工具，已经导入需求表，并确认一条项目约定“新增导出功能必须覆盖中文和空表”。
-
-- **核对需求**。在路由台选「资料优先」，输入“导出功能有哪些验收条件？”。检查返回的工作表名称、行号和原文。没有可引用的片段时，PIR 会暂停回答。
-- **准备开发**。在 Codex 助手选择同一个项目，输入“实现导出功能并补测试”。查看建议档位和可能相关的材料。可分别预览 240、480 或 960 字的摘录。预览不会修改仓库，也不会把这个预算写入 MCP 授权。
-- **继续开发**。在项目目录运行 `Dialog-Codex.cmd`。若已配置目录绑定和主动记忆，可以让 Codex 取回已审核的进度。工作结束后，在 Codex 助手审核新的决定和下一步。
-
-### 如何控制路由台
-
-| 控制项 | 适用场景 |
-| --- | --- |
-| 智能查资料 | “我的编程偏好是什么？”会联合检索记忆和文档。一般常识问题可直接问答 |
-| 资料优先 | 大多数问题都要依赖笔记时使用。浏览器会记住策略 |
-| `/find`、`/recall` | 分别查原文和有效记忆，直接看证据 |
-| `/ask`、`/chat` | 分别要求依据资料回答、跳过查库直接问答 |
-| `/draft` | 生成待确认的记忆草稿 |
-| Codex · 订阅 | 使用本机已登录的 Codex CLI 做临时只读单轮问答，可分别指定模型和思考强度 |
-| DeepSeek | 可用官方服务或兼容的 HTTPS 中转站。`/deep /ask 总结我的实验记录` 会先查资料，再等待你选择摘录 |
-
-只想调整推理量时，可以固定一个模型，让 PIR 自动选择思考强度。轻量编辑、常规实现和深入分析通常分别优先请求 low、medium、high。可用选项取决于 CLI 返回的模型能力。审核页可对本次请求改档。查看[路由台、导入与思考强度](PIR/WORKBENCH.md)。
-
-## 用 Codex 开发
-
-先在 Windows 原生 Codex CLI 中完成登录。用 `Connect-Codex.cmd` 授权指定项目后，Codex 可调用 MCP 检索文档、记忆和短摘录。只想使用模型分档时，可以跳过记忆授权。
-
-| 运行目录中的入口 | 什么时候使用 | 何时提交任务 |
-| --- | --- | --- |
-| `Codex.cmd` | 第一次使用，想先看建议、改档或绑定模型 | 手动确认后启动新会话 |
-| `Preview-Codex.cmd` | 验证本机小模型如何分档、匹配到哪个 Codex 模型 | 只预览，可能联网读取模型列表 |
-| `Auto-Codex.cmd` | 已配置小模型，想快速交给 Codex 执行一个新任务 | 输入任务并回车后自动提交首轮 |
-| `Dialog-Codex.cmd` | 在同一个项目里多轮分析、实现、调试 | 默认回车换行，单独一行 `/send` 才提交本轮 |
-| `Automation.cmd` | 需要跨会话找回进度、收集候选 | 配置项目目录绑定与钩子，需在 Codex 内审核信任 |
-
-**示例**　在 PowerShell 中进入可信项目目录。以下命令假设 PIR 安装在 `D:\PIR`。
+Install and sign in to Codex CLI. Open PowerShell in a trusted project folder and run
 
 ```powershell
-Set-Location 'D:\Dev\MyProject'
-& 'D:\PIR\Dialog-Codex.cmd'
+Set-Location D:\Dev\PIR-Test
+D:\PIR\Dialog-Codex.cmd
 ```
 
-在对话窗口中先输入 `/preview 为导出功能写测试` 预演。需要明确指定档位时，可以分两轮发送以下内容。第二轮继续使用第一轮的会话。
+Type `/help` to see commands. With an empty draft, use `/config` to inspect provider settings and `/models` to refresh the catalog. Try a preview first.
 
 ```text
-/deep 阅读现有导出逻辑，分析空表、中文和日期字段的风险。先给计划，不改代码。
+/preview Add a test for duplicate orders.
 /send
 ```
 
-```text
-/standard 按刚才的计划实现修复，并运行对应测试。
-/send
-```
+Automatic routing needs a working local router. Run **Router-Model.cmd** to configure one. With routing off, use an explicit tier such as `/standard`. The web Router and Dialog-Codex can use different accounts and catalogs. Check the provider before sending.
 
-`/status` 查看会话和上轮设置，`/resume` 恢复最近成功的会话，`/new` 开始新会话。终端对话里的 `/deep` 指 Codex 深入档，网页路由台里的 `/deep` 指 DeepSeek Pro。实际模型调用可能消耗额度。
+## Keep private data out of Git
 
-## 数据边界
+The database at `D:\PIR\data\pir.sqlite3`, local history and JSON exports contain readable personal data. Never commit your running installation, data, profiles, grants, models, backups or credentials. Use a separate source checkout. L3 records stay local in PIR. Clients with permission to read L0–L2 records can pass them to a model. Active memory can attach excerpts to tasks automatically.
 
-- **导入默认 L3**。导入保存文字副本，原文件变化不会自动同步。单文件最多 16 MiB，单篇或单张表最多 50 万字符。Excel 公式只读取现有缓存。暂不支持 PDF、OCR、旧式 Office 或加密文档。
-- **知识库和记忆分开保存**。文档可以直接检索。只有审核通过的候选才会成为正式记忆。项目授权、有效期和隐私等级共同影响可见范围。
-- **路由台云端问答**。PIR 先展示要发送的内容，片段默认不勾选，L2 还需额外确认。L3 不通过该入口或 MCP 外发。中转站会收到你批准的内容及该站密钥，参考费用可能与实际扣款不同。
-- **MCP 和主动记忆**。已授权的客户端可能将摘录发送到云端。主动记忆默认关闭，启用后可按目录自动附加摘录，不会逐次弹出路由台的确认框。`#no-pir` 只跳过当轮 PIR 钩子，不会禁用 MCP 或客户端自身的文件权限。
-- **保管运行数据**。运行目录与 Git 仓库分开。请勿提交数据库、模型权重、导出文件、备份、个人配置、授权值或带会话密钥的本机链接。L3 是 PIR 的访问控制，不能代替磁盘加密或操作系统权限。
-- **用量**。本地检索和短摘录可控制送入上下文的内容。自动附加也可能增加输入，实际用量取决于任务、模型和工具调用。
+## Developer checks
 
-## 开发与文档
-
-在干净的源码目录运行 [Full-Test.cmd](Full-Test.cmd) 校验发布清单并执行测试。也可从仓库根目录直接运行离线测试。
+Run **Full-Test.cmd** from the release root for the offline suite. From the repository root, the following commands run the Python suite and, in a source checkout with Node.js 20+, the web client integration test.
 
 ```powershell
 python -I -B -X utf8 PIR/app.py --test
+python -B qa/check_ui.py
 ```
 
-0.8.7 包含 285 项离线测试，其中安装器单独执行 77 项必检。测试使用临时数据和模拟服务。实际模型权限、额度和 Windows 环境需要在目标机器确认。`qa/` 目录还提供可选的界面、Office、MCP 与 CLI 集成检查，所需开发依赖见各脚本。
+After editing application files, regenerate the installer manifest with `python qa/manifest.py` in a clean source checkout. The Windows distribution excludes development-only QA scripts.
 
-| 主题 | 说明 |
-| --- | --- |
-| 安装和日常操作 | [工作台手册](PIR/README.md) · [文档与问答](PIR/WORKBENCH.md) |
-| 本地与云端模型 | [DeepSeek 与中转站](PIR/CLOUD.md) · [Codex 模型选择](PIR/CODEX.md) |
-| 编程工作流 | [首轮自动分档](PIR/AUTO-CODEX.md) · [连续对话](PIR/DIALOG.md) |
-| 项目记忆 | [主动记忆](PIR/AUTOMATION.md) · [MCP 授权和工具](PIR/MCP.md) |
-| 维护 | [程序回滚](Rollback.cmd) · [第三方许可](PIR/THIRD_PARTY.txt) |
+See the [workspace guide](PIR/README.md) for privacy, model setup and troubleshooting.

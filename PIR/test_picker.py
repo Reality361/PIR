@@ -85,7 +85,7 @@ class Tests(unittest.TestCase):
         (self.v.path.parent/'codex-tiers.json').write_text('{"deep":"gpt-6-astra"}')
         self.assertEqual(auto.choose(self.v,self.full,'deep')[0],'gpt-6-astra')
         with patch.object(web,'catalog',return_value=self.full):
-            self.assertIn('已绑定',web.catalog_view(self.v)['tiers'][2])
+            self.assertIn('Pinned',web.catalog_view(self.v)['tiers'][2])
     def test_workbench(self):
         with patch.object(cli,'rpc_catalog',return_value=SIX),patch.object(cli,'codex_command',return_value=['cli']),patch.object(web,'checked'):
             data=web.catalog_view(self.v)

@@ -65,8 +65,8 @@ class TestV3(unittest.TestCase):
     def test_opposing_preferences(self):
         self.v.save(dict(self.a,body='我喜欢骑车。'))
         r=memories.commit(self.v,dict(self.b,body='我不喜欢骑车。'))
-        self.assertIn('相反',r['conflicts'][0]['reason'])
-        self.assertIn('相反',self.post('save',confirm=True,item=dict(self.b,body='我不喜欢骑车。'))['conflicts'][0]['reason'])
+        self.assertIn('opposite',r['conflicts'][0]['reason'])
+        self.assertIn('opposite',self.post('save',confirm=True,item=dict(self.b,body='我不喜欢骑车。'))['conflicts'][0]['reason'])
 
     def test_custom_property(self):
         self.v.save(dict(self.a,body='我的毕业年份是2027。'))
@@ -136,7 +136,7 @@ class TestV3(unittest.TestCase):
         r=memories.commit(self.v,dict(self.b,slot='文字'))
         self.assertTrue(r['conflicts'])
         r=memories.commit(self.v,dict(self.a,title='同一原句'))
-        self.assertEqual(r['conflicts'][0]['reason'],'重复内容')
+        self.assertEqual(r['conflicts'][0]['reason'],'Duplicate content')
 
     def test_rollback_on_conflict_error(self):
         key=self.v.save(self.a)

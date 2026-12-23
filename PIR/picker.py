@@ -72,10 +72,10 @@ def discover(cmd,work,rpc,env=None,*,workbench=False):
         return Catalog(rows,src,cmd,version,len(rpc),note)
     if not workbench:
         if not default_provider(work,env):
-            return result(rpc,'model/list','当前环境有独立配置，沿用提供商目录。')
+            return result(rpc,'model/list','Custom environment, Using provider catalog.')
         status=b' '.join(run(cmd,work,env,'login','status'))
         if not re.search(rb'logged in (?:with|using|via) chatgpt\b',status,re.I):
-            return result(rpc,'model/list','未确认 ChatGPT 登录，沿用提供商目录。')
+            return result(rpc,'model/list','Not confirmed ChatGPT sign-in, Using provider catalog.')
     raw=run(cmd,work,env,'debug','models',timeout=10)[0]
     try: native=visible(json.loads(raw),rpc)
     except (ValueError,RecursionError):native=[]
@@ -89,10 +89,10 @@ def discover(cmd,work,rpc,env=None,*,workbench=False):
             try: bundled=visible(json.loads(raw),rpc)
             except (ValueError,RecursionError):bundled=[]
             if keys(native)==keys(bundled):
-                if keys(native)<keys(rpc):return result(rpc,'model/list','CLI 返回内置目录，采用更完整的提供商目录。')
+                if keys(native)<keys(rpc):return result(rpc,'model/list','CLI Built-in catalog, Using broader provider catalog.')
                 if keys(native)<keys(cached) and keys(rpc)<=keys(cached):
-                    return result(cached,'CLI · 最近缓存','同版本 5 分钟内的目录，切换账号后请刷新。')
-        return result(native,'CLI · debug models','目录可能来自缓存或内置列表。')
+                    return result(cached,'CLI · Recent cache','Same version 5 minute catalog, Refresh after switching accounts.')
+        return result(native,'CLI · debug models','Catalog may be cached or built in.')
     if cached and keys(rpc)<keys(cached):
-        return result(cached,'CLI · 最近缓存','同版本 5 分钟内的目录，切换账号后请刷新。')
-    return result(rpc,'model/list','原生目录不可用，当前为 app-server 列表，可能仅含内置模型。')
+        return result(cached,'CLI · Recent cache','Same version 5 minute catalog, Refresh after switching accounts.')
+    return result(rpc,'model/list','Native catalog unavailable, Current app-server List, May contain built-in models only.')

@@ -27,7 +27,7 @@ def evaluate(name,vault):
             counts.append(1000*(time.perf_counter()-t))
             correct+=label==r['route']
             defer+=r['route']=='clarify'
-            if '降级' in r['reason']:
+            if 'fallback' in r['reason']:
                 raise router.ModelError(r['reason'])
             if label!=r['route']:
                 print(' ',label,'->',r['route'],q)

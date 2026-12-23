@@ -1,58 +1,8 @@
-# PIR 更新记录
+# Release notes
 
-## 0.8.7 · 工作区与审批
+## 0.8.8 · English interface
 
-- 新增 `/permissions` 和 `/workspace`。对提前到达的权限请求，待核对轮次后再询问用户。
-- 显示授权范围、未授权原因及当前会话的审批设置。
-
-## 0.8.6 · 终端与提供商
-
-- 终端分色、Markdown 基础排版和多行输入。新增配置中心，支持独立分档、手动候选、同站备用及显式验证。
-- 支持轻量、常规、深入及手动极深档。
-
-## 0.8.5 · 模型目录
-
-- 展示模型来源，自动分档按系列比较版本。
-
-## 0.8.4 · 默认设置
-
-- 独立设置隐私默认值，集中管理本机模型。
-
-## 0.8.3 · 回答历史
-
-- 增加本机历史、资料批量选择和快捷发送。
-
-## 0.8.2 · 局域网
-
-- 增加需显式启用的局域网 HTTP 接口。
-
-## 0.8.1 · Codex 思考强度
-
-- 将模型和思考强度拆成独立选择。支持固定模型、自动选择强度，以及自动选模型、固定强度。
-- 从 CLI 返回的能力列表生成手动选项。审核页临时改档后需要重新核对请求。
-- 记忆草稿和纯检索任务保留在本机。
-
-## 0.8.0 · 文档与多模型问答
-
-- 增加 DOCX、XLSX、PPTX、CSV、TSV 导入。可预览、按工作表勾选、检索来源及提取候选记忆。
-- 路由台新增智能查资料与资料优先，可联合检索知识库和个人记忆。
-- 增加 Codex CLI 单轮问答及 HTTPS 中转站配置，支持自定义模型 ID、密钥隔离与兼容模式。
-
-## 0.7 系列 · 连续开发
-
-- 0.7.0 引入同一 Codex 会话逐轮分档，支持查看状态、手动切档和恢复会话。
-- 0.7.1 支持多行粘贴、整段提交和取消草稿。
-
-## 0.6 系列 · 主动记忆与任务交接
-
-- 0.6.0 按授权目录附加相关上下文，可将进度和约定放入候选收件箱。
-- 0.6.1 引入新任务的预览与自动提交入口。
-
-## 0.5 系列 · 接入 Codex
-
-- 增加 Codex CLI 连接、短摘录检索、记忆候选与任务分档。
-- 增加可选的 Ollama 本机小模型路由，改进 MCP 参数兼容。
-
-## 0.4.2 · 此次对照基线
-
-已具备本地知识和记忆管理、MCP、DeepSeek 云端审批、运行状态与 Markdown 和数学公式显示。升级现有安装前请阅读[工作台手册](PIR/README.md)。更新 Git 仓库与升级本机程序是两个独立操作。
+- English web workspace, terminal controls, settings, approval prompts and installer.
+- English quick start and workspace guide.
+- Existing category values and Chinese document positions remain readable. New imports use English location labels.
+- The installer recognizes the original 0.8.7 release and retains prior upgrade paths.

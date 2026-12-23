@@ -72,7 +72,7 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,
     project=field(project,50)
     source=field(source,250)
     if NEG.search(text):
-        return dict(candidates=[],warning='发现不保存或不提取要求，已跳过。')
+        return dict(candidates=[],warning='Storage or extraction prohibited, Skipped.')
     parts=[]
     seen=set()
     refs=[]
@@ -81,7 +81,7 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,
             yield text,''
             return
         for line in text.splitlines():
-            mark=re.match(r'^【(段落 \d+|表 \d+ · 第 \d+ 行|幻灯片 \d+|第 \d+ 行)】',line)
+            mark=re.match(r'^【(Paragraph \d+|Table \d+ · Row \d+|Slide \d+|Row \d+|段落 \d+|表 \d+ · 第 \d+ 行|幻灯片 \d+|第 \d+ 行)】',line)
             if not mark:
                 yield line,''
                 continue
@@ -89,9 +89,9 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,
                 continue
             ref=mark[1]
             content=line[mark.end():]
-            cells=content.split(' | ') if ref.startswith(('第','表')) else [content]
+            cells=content.split(' | ') if ref.startswith(('Row','Table','第','表')) else [content]
             for val in cells:
-                cell=re.match(r'^([A-Z]{1,3}\d+)=',val) if ref.startswith('第') else None
+                cell=re.match(r'^([A-Z]{1,3}\d+)=',val) if ref.startswith(('第','Row')) else None
                 yield (val[cell.end():],cell[1]) if cell else (val,ref)
     for piece,ref in passages():
         for line in re.split(r'\n+|(?<=[。！？!?；;])|(?<=\.)(?=\s)',piece):
@@ -109,7 +109,7 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,
         import router
         name=v.settings()['answer']
         if not name:
-            warning='未启用回答模型，已使用规则。'
+            warning='Answer model disabled, Using rules.'
         else:
             try:
                 sample={}
@@ -122,15 +122,15 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,
                 if not isinstance(ids,list) or len(ids)>10 or any(type(i)!=int or str(i) not in sample for i in ids):
                     raise ValueError
                 chosen.update(ids)
-                if len(sample)<len(parts):warning='本机模型只检查了前段，其余使用规则。'
+                if len(sample)<len(parts):warning='Model checked the first section only, Rules handled the rest.'
             except (router.ModelError,ValueError,KeyError,TypeError,RecursionError):
-                warning='本机模型不可用或编号无效，已保留规则结果。'
+                warning='Local model unavailable or invalid IDs, Rule results retained.'
     results=[]
     for i in sorted(chosen)[:50]:
         body=parts[i]
         results.append(dict(kind='memory',title=body[:40],body=body,category=category(body),
                             slot=slot(body),privacy=max(privacy,2),starts=today(),expires='',source=(source+' · '+refs[i])[:250] if refs[i] else source,project=project))
-    if len(chosen)>50:warning+=' 本次只展示前 50 条，可分段处理。'
+    if len(chosen)>50:warning+=' Showing the first 50 records, Process in sections.'
     return dict(candidates=results,warning=warning)
 
 
@@ -143,15 +143,15 @@ def records(db,project):
 def conflict(a,b):
     if a.get('voided') or b.get('voided') or a['id']==b['id']:return ''
     if (a['expires'] and b['starts']>a['expires']) or (b['expires'] and a['starts']>b['expires']):return ''
-    if normalize(a['body'])==normalize(b['body']):return '重复内容'
+    if normalize(a['body'])==normalize(b['body']):return 'Duplicate content'
     sa=a['slot'] or slot(a['body']) or slot(a['title'])
     sb=b['slot'] or slot(b['body']) or slot(b['title'])
     if sa and normalize(sa)==normalize(sb):
-        if polarity(a['body'])*polarity(b['body'])==-1:return '喜好方向可能相反 · '+sa
+        if polarity(a['body'])*polarity(b['body'])==-1:return 'Potentially opposite preferences · '+sa
         va,vb=value(sa,a['body']),value(sb,b['body'])
-        if va and vb and va!=vb:return '取值可能变化 · '+sa+'（'+va+' / '+vb+'）'
-        return '同一主题 · '+sa
-    if normalize(a['title'])==normalize(b['title']):return '标题相同'
+        if va and vb and va!=vb:return 'Value may have changed · '+sa+'('+va+' / '+vb+')'
+        return 'Same topic · '+sa
+    if normalize(a['title'])==normalize(b['title']):return 'Same title'
     return ''
 
 
@@ -193,7 +193,7 @@ def commit(v,x,resolution='',expected=None):
         if x.get('proposal'):
             if d['kind']!='memory' or x.get('id') or not db.execute(
                 'SELECT 1 FROM pir_inbox WHERE id=? AND project=?',(field(x['proposal'],32),d['project'])).fetchone():
-                raise ValueError('候选已失效，或所属项目有变。请刷新后再试。')
+                raise ValueError('Suggestion expired, or project changed. Refresh and retry.')
         hits=review(db,x)
         if hits:
             current=sorted([[h['id'],h['rev']] for h in hits])
@@ -201,17 +201,17 @@ def commit(v,x,resolution='',expected=None):
                 return dict(conflicts=hits,expected=current)
             if resolution=='replace':
                 if len(hits)!=1:
-                    raise ValueError('有多条重叠记忆，请分别编辑有效期或选择并存。')
+                    raise ValueError('Multiple overlapping memories, Edit dates individually or keep both.')
                 old=hits[0]
                 start=d['starts'] or today()
                 if start<= '0001-01-01' or old['starts']>start:
-                    raise ValueError('旧记录开始更晚，请手动调整生效区间。')
+                    raise ValueError('Previous record starts later, Adjust dates manually.')
                 end=(date.fromisoformat(start)-timedelta(days=1)).isoformat()
                 old.update(expires=end,voided=int(old['starts']==start))
                 v.put(db,old,allow_void=True)
                 x=dict(x,starts=start)
         elif resolution:
-            raise ValueError('冲突记录已变化，请重新保存。')
+            raise ValueError('Conflict changed, Save again.')
         if d['kind']=='memory' and not x.get('id'):
             x=dict(x,title=d['title'])
             base=d['title']

@@ -17,11 +17,11 @@ STOP = set('我 的 了 是 呢 吗 在 和 及 与 可以 什么 怎么 如何 
 
 def field(v, n, required=True):
     if not isinstance(v, str) or '\x00' in v or len(v) > n or (required and not v.strip()):
-        raise ValueError(f'文本不能为空或超过 {n} 字符，请检查输入。')
+        raise ValueError(f'Enter text up to {n} characters, Check input.')
     try:
         v.encode()
     except UnicodeError:
-        raise ValueError('文本编码异常，请使用 UTF-8。') from None
+        raise ValueError('Invalid text encoding, Use UTF-8.') from None
     return v.strip()
 
 
@@ -51,18 +51,18 @@ def day(value):
         if dt.date.fromisoformat(value).isoformat()==value:return value
     except ValueError:
         pass
-    raise ValueError('日期请使用 YYYY-MM-DD。')
+    raise ValueError('Use the date format YYYY-MM-DD.')
 
 
 def validate(x,allow_void=False):
     if not isinstance(x, dict) or x.get('kind') not in KINDS:
-        raise ValueError('记录类型不正确。')
+        raise ValueError('Invalid record type.')
     privacy=x.get('privacy',2)
-    if type(privacy)!=int or not 0<=privacy<=3:raise ValueError('隐私等级应为 L0 至 L3。')
+    if type(privacy)!=int or not 0<=privacy<=3:raise ValueError('Privacy level must be L0 through L3.')
     k = x['kind']
     cat = x.get('category', '事实') if k == 'memory' else '文档'
     if k == 'memory' and cat not in CATS:
-        raise ValueError('记忆类别不正确。')
+        raise ValueError('Invalid memory category.')
     expires = field(x.get('expires', ''), 10, False) if k == 'memory' else ''
     if expires: day(expires)
     starts=field(x.get('starts',today()),10,False) if k=='memory' else ''
@@ -71,13 +71,13 @@ def validate(x,allow_void=False):
         starts=''
     voided=int(bool(x.get('voided'))) if allow_void and k=='memory' else 0
     if expires and starts>expires and not voided:
-        raise ValueError('生效日期不能晚于有效期结束日。')
+        raise ValueError('Start date must precede or equal the expiration date.')
     topic=field(x.get('slot',''),64,False) if k=='memory' else ''
     return dict(kind=k,privacy=privacy,starts=starts,slot=topic,voided=voided,title=field(x.get('title'), 150),
                 body=field(x.get('body'), LIMIT if k == 'doc' else 3000),
                 project=field(x.get('project','个人'), 50),
                 category=cat, expires=expires,
-                source=field(x.get('source','手动录入'), 250))
+                source=field(x.get('source','Manual entry'), 250))
 
 
 def today():
@@ -90,7 +90,7 @@ class Vault:
         self.path.parent.mkdir(exist_ok=True, parents=True)
         with self.connect() as db:
             if db.execute('PRAGMA user_version').fetchone()[0] not in (0, 1):
-                raise ValueError('数据库版本较新，请升级程序。')
+                raise ValueError('Newer database version, Upgrade PIR.')
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS item(
                   id TEXT PRIMARY KEY, kind TEXT, title TEXT, body TEXT, project TEXT,
@@ -208,7 +208,7 @@ class Vault:
     def lookup(db, key, rev=None):
         row = db.execute('SELECT * FROM item WHERE id=?', (field(key, 40),)).fetchone()
         if not row or (rev is not None and row['rev'] != rev):
-            raise ValueError('记录不存在或已更新，请刷新后重新打开。')
+            raise ValueError('Record missing or changed, Refresh and reopen.')
         result=dict(row)
         level=db.execute('SELECT level FROM pir_privacy WHERE id=?',(result['id'],)).fetchone()
         result['privacy']=level[0] if level else 2
@@ -241,7 +241,7 @@ class Vault:
         if key:
             old = Vault.lookup(db, key, int(x.get('rev',0)))
             if old['kind'] != d['kind']:
-                raise ValueError('不可更改记录类型。')
+                raise ValueError('Cannot change record type.')
             key=old['id']
             if 'privacy' not in x:d['privacy']=old['privacy']
             rev = old['rev'] + 1
@@ -260,7 +260,7 @@ class Vault:
             db.execute("""INSERT INTO item VALUES (:id,:kind,:title,:body,:project,
                        :category,:expires,:source,:updated,:rev)""", d)
         except sqlite3.IntegrityError:
-            raise ValueError('该项目已有同名记录，请打开原记录编辑或换一个标题。') from None
+            raise ValueError('Title already exists in this project, Edit the original record or use another title.') from None
         if d['kind']=='memory':
             db.execute('INSERT INTO pir_span VALUES (?,?,?,?)',(key,d['starts'],d['slot'],d['voided']))
         db.execute('INSERT INTO pir_privacy VALUES(?,?)',(key,d['privacy']))
@@ -275,13 +275,13 @@ class Vault:
 
     def restore(self, backup):
         if not isinstance(backup,dict) or backup.get('format') not in ('pir-1','pir-3','pir-4') or not isinstance(backup.get('items'),list):
-            raise ValueError('请选择本程序导出的 JSON。')
+            raise ValueError('Choose a PIR export in JSON.')
         with self.connect(True) as db:
             if db.execute('SELECT COUNT(*) FROM item').fetchone()[0]:
-                raise ValueError('只可恢复到空库。请另解压一份程序后导入备份。')
+                raise ValueError('Restore requires an empty database. Restore into a separate installation.')
             db.execute('DELETE FROM pir_access')
             for x in backup['items']:
-                if not isinstance(x,dict):raise ValueError('无法识别记录。')
+                if not isinstance(x,dict):raise ValueError('Unknown record.')
                 if x.get('kind')=='memory' and 'starts' not in x and x.get('updated'):
                     start=dt.datetime.fromisoformat(field(x['updated'],64)).astimezone().date().isoformat()
                     x=dict(x,starts='' if x.get('expires') and x['expires']<start else start)

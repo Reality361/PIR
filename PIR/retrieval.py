@@ -75,11 +75,11 @@ def search(vault,q,project,kind,cfg):
         try:
             dense=semantic.nearest(vault,cfg,q,project,kind)
         except (router.ModelError,ValueError) as e:
-            warnings.append('向量检索暂不可用，已使用本地词项检索。'+str(e))
+            warnings.append('Embedding search unavailable, Using local keyword search.'+str(e))
     hits={}
     scores=Counter()
     # Weighted reciprocal rank fusion. Scores from the three channels are not comparable.
-    for label,rows,weight in [('关键词',direct,1.0),('同义词',expanded,.78),('向量',dense,.95)]:
+    for label,rows,weight in [('Keywords',direct,1.0),('Synonyms',expanded,.78),('Vectors',dense,.95)]:
         for rank,h in enumerate(rows,1):
             k=h['id'],h['rev'],h['pos']
             obj=hits.setdefault(k,dict(h,channels=[]))

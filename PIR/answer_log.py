@@ -22,7 +22,7 @@ def read(v):
 def valid_id(data):
     n=data.get('id')
     if type(n)!=int or not 0<n<2**63:
-        raise ValueError('历史编号无效。')
+        raise ValueError('Invalid history ID.')
     return n
 
 
@@ -40,9 +40,9 @@ def dispatch(v,action,data):
     if action=='answers-get':
         with v.connect() as db:
             row=db.execute('SELECT * FROM pir_answers WHERE id=?',(valid_id(data),)).fetchone()
-            if not row:raise ValueError('记录已移除，请刷新列表。')
+            if not row:raise ValueError('Record removed, Refresh the list.')
             return dict(dict(row),refs=json.loads(row['refs']))
-    if data.get('confirm') is not True:raise ValueError('需要确认。')
+    if data.get('confirm') is not True:raise ValueError('Confirmation required.')
     with v.connect(True) as db:
         cfg=options(db)
         if action=='answers-delete':
@@ -54,11 +54,11 @@ def dispatch(v,action,data):
         elif action=='answers-options':
             name=data.get('name')
             if name not in ('save','selectAll') or type(data.get('value'))!=bool:
-                raise ValueError('历史或全选选项无效。')
+                raise ValueError('Invalid history or selection option.')
             if name=='save':cfg['epoch']=secrets.token_hex(12)
             cfg[name]=data['value']
         else:
-            raise ValueError('未知操作。')
+            raise ValueError('Unknown action.')
         db.execute("INSERT OR REPLACE INTO config VALUES('answer_options',?)",(json.dumps(cfg),))
         return cfg
 
@@ -73,7 +73,7 @@ def capture(gateway,result,epoch,q,project,route,engine,level,refs):
     try:
         from cloud import SECRET,config,level_of
         answer=result['answer']
-        result['logNote']='本次未保存到历史'
+        result['logNote']='History disabled for this answer'
         if level==3 or len(answer)>500000 or no_save(q):return
         texts=[q,answer,project,result.get('model','')]+[h['title'] for h in refs]
         if any(SECRET.search(unicodedata.normalize('NFKC',s)) for s in texts):return
@@ -86,14 +86,14 @@ def capture(gateway,result,epoch,q,project,route,engine,level,refs):
                 level=max(level,level_of(db,h))
                 if level>=3:return
             links=[{k:r[k] for k in ('id','rev','pos','title')} for r in refs]
-            status=result.get('status','完成')
-            if result.get('fallback'):status='本机回退'
+            status=result.get('status','Done')
+            if result.get('fallback'):status='Local fallback'
             db.execute("""INSERT INTO pir_answers(stamp,project,question,answer,model,engine,route,level,status,refs)
                           VALUES(?,?,?,?,?,?,?,?,?,?)""",
                        (datetime.datetime.now().astimezone().isoformat(timespec='seconds'),project,q,answer,
                         result.get('model',''),engine,route,level,status,json.dumps(links,ensure_ascii=False)))
             db.execute('DELETE FROM pir_answers WHERE id IN (SELECT id FROM pir_answers ORDER BY id DESC LIMIT -1 OFFSET ?)',(LIMIT,))
-        result['logNote']='已保存到本机历史'
+        result['logNote']='Saved locally'
     except Exception:
         # An optional local write must never turn a paid response into a retry.
-        result['logNote']='本机历史写入失败，回答仍可查看'
+        result['logNote']='Could not save history, You can still read this answer'

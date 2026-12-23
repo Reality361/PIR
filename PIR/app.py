@@ -1,4 +1,4 @@
-"""PIR 0.8.7. Local process, browser console, session-scoped API."""
+"""PIR 0.8.8. Local process, browser console, session-scoped API."""
 import argparse
 import http.server
 import json
@@ -24,7 +24,7 @@ import workbench_settings as worksettings
 
 def dispatch(store, action, data):
     if not isinstance(data,dict):
-        raise ValueError('请求格式有误。')
+        raise ValueError('Invalid request.')
     if action in ('doc-preview','doc-import'):
         import documents
         if action=='doc-import' and 'privacy' not in data:
@@ -43,12 +43,12 @@ def dispatch(store, action, data):
     if action=='cloud-send':return store.cloud.send(data)
     if action=='extract':
         if data.get('model') and data.get('confirm') is not True:
-            raise ValueError('需要确认将文本发给本机模型。')
+            raise ValueError('Confirm local model use.')
         if data.get('id'):
             doc=store.get(data['id'])
-            if doc['kind']!='doc':raise ValueError('请选择文档。')
-            return memories.extract(store,doc['body'],doc['project'],'文档 · '+doc['title'],data.get('model') is True,privacy=doc['privacy'],locations=True)
-        return memories.extract(store,data.get('text'),data.get('project','个人'),'手动提取',data.get('model') is True)
+            if doc['kind']!='doc':raise ValueError('Choose a document.')
+            return memories.extract(store,doc['body'],doc['project'],'Document · '+doc['title'],data.get('model') is True,privacy=doc['privacy'],locations=True)
+        return memories.extract(store,data.get('text'),data.get('project','个人'),'Manual extraction',data.get('model') is True)
     if action=='timeline':
         return memories.as_of(store,data.get('day'),data.get('project',''),data.get('query',''))
     if action=='history':
@@ -123,7 +123,7 @@ def dispatch(store, action, data):
         return {'models':router.models()}
     if action == 'configure' and data.get('confirm') is True:
         return router.configure(store,data)
-    raise ValueError('需要确认或操作不受支持。')
+    raise ValueError('Confirmation required or unsupported action.')
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -157,10 +157,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def denied(self,code):
         messages = {
-            'PIR-HOST': '地址与工作台不一致，请打开本次启动的 127.0.0.1 地址。',
-            'PIR-ORIGIN': '网页来源校验未通过。请在普通浏览器的新窗口打开本次启动链接。',
-            'PIR-NOKEY': '请求中缺少会话密钥，请重新连接。',
-            'PIR-KEY': '当前密钥与运行中的工作台不匹配，请使用最新启动链接。',
+            'PIR-HOST': 'Workspace address mismatch, Open the current 127.0.0.1 address.',
+            'PIR-ORIGIN': 'Origin check failed. Open the new launch link in a fresh browser window.',
+            'PIR-NOKEY': 'Missing session key, Reconnect.',
+            'PIR-KEY': 'Key mismatch, Use latest launch URL.',
         }
         print('[PIR] '+code,flush=True)
         self.reply(403,{'code':code,'error':messages[code]})
@@ -210,7 +210,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             emit('error',error=str(e))
         except Exception:
             if not opened and not gone:raise
-            emit('error',error='请求处理异常，请先检查调用记录，避免重复发送。')
+            emit('error',error='Request failed, Check usage first, Avoid duplicate requests.')
 
     def do_POST(self):
         problem = self.check_site()
@@ -226,20 +226,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             size = int(self.headers.get('Content-Length','0'))
             if not 0<size<=64*1024*1024 or self.headers.get_content_type()!='application/json':
-                return self.reply(413,{'error':'请求必须是 64 MiB 以内的 JSON。'})
+                return self.reply(413,{'error':'Request must be 64 MiB within JSON.'})
             args=json.loads(self.rfile.read(size))
             if self.path=='/api/cloud-live':
-                if not isinstance(args,dict):raise ValueError('请求格式有误。')
+                if not isinstance(args,dict):raise ValueError('Invalid request.')
                 return self.live(args)
             result = dispatch(self.server.store,self.path[5:],args)
         except (TypeError,OverflowError,UnicodeError,json.JSONDecodeError,RecursionError):
-            return self.reply(400,{'error':'无法解析数据，请检查输入格式。'})
+            return self.reply(400,{'error':'Invalid data, Check input format.'})
         except router.ModelError as e:
             return self.reply(400,{'error':str(e),'code':'PIR-MODEL'})
         except ValueError as e:
             return self.reply(400,{'error':str(e)})
         except (sqlite3.Error,OSError):
-            return self.reply(500,{'error':'本地读写失败，请检查空间、写入权限与数据库。'})
+            return self.reply(500,{'error':'Local I/O failed, Check storage, write permissions and database.'})
         self.reply(200,result)
 
 
@@ -301,19 +301,19 @@ def main():
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_dialog')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.7 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.8 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_automation:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_auto')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.7 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.8 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_mcp:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_mcp_args')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.7 | MCP OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.8 | MCP OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.test:
         import unittest, test_pir, test_v2, test_v3, test_v4, test_live
@@ -370,7 +370,7 @@ def main():
         return
     with server(store,args.port) as srv:
         url=f'http://127.0.0.1:{srv.server_port}/?run={srv.launch}#{srv.key}'
-        print('PIR 0.8.7 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
+        print('PIR 0.8.8 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
         if not args.no_browser:
             threading.Timer(.3,webbrowser.open,args=(url,)).start()
         try:

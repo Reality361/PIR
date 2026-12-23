@@ -49,15 +49,15 @@ def nearest_chars(q):
     best = votes.most_common(1)[0][0]
     score = sims[0][0]
     if score < .24 or votes[best] < .50*sum(votes.values()):
-        return 'clarify', '本地分类器未能确定意图', score
-    return best, f'本地 3-NN · 最近样本相似度 {score:.2f}', score
+        return 'clarify', 'Local classifier uncertain', score
+    return best, f'Local 3-NN · Nearest example similarity {score:.2f}', score
 
 
 def classify(q):
     return nearest_chars(q)[:2]
 
 
-LABELS=dict(chat='普通对话',ask='依据资料回答',draft='记忆草稿',find='查找原文',recall='仅查记忆')
+LABELS=dict(chat='Chat',ask='Answer from sources',draft='Draft memory',find='Find sources',recall='Recall memory')
 
 
 class ModelError(Exception):
@@ -72,13 +72,13 @@ def request(path, body=None, timeout=5):
                      {'Content-Type':'application/json'})
         r = conn.getresponse()
         if r.status != 200:
-            raise ModelError(f'本地模型服务返回 {r.status}')
+            raise ModelError(f'Local model service returned {r.status}')
         obj = json.loads(r.read(2_000_000))
         if not isinstance(obj, dict):
-            raise ModelError('模型响应不符合预期')
+            raise ModelError('Unexpected model response')
         return obj
     except (OSError, http.client.HTTPException, ValueError):
-        raise ModelError('本机模型服务未启动、超时或响应异常') from None
+        raise ModelError('Local service offline, Timeout or invalid response') from None
     finally:
         conn.close()
 
@@ -87,7 +87,7 @@ def models():
     result = []
     entries = request('tags').get('models')
     if not isinstance(entries,list):
-        raise ModelError('模型列表格式异常')
+        raise ModelError('Invalid model list')
     for m in entries:
         if not isinstance(m,dict):
             continue
@@ -99,10 +99,10 @@ def models():
 
 def verify(name):
     if name not in models():
-        raise ModelError('找不到指定的本地模型')
+        raise ModelError('Local model not found')
     m = request('show',{'model':name})
     if m.get('remote_model') or m.get('remote_host') or not m.get('model_info') or not isinstance(m.get('capabilities'),list) or 'completion' not in m['capabilities']:
-        raise ModelError('无法确认本机对话模型，已停用本次推理')
+        raise ModelError('Could not verify local chat model, Inference disabled')
 
 
 def configure(vault, cfg):
@@ -111,12 +111,12 @@ def configure(vault, cfg):
     if answer:
         verify(answer)
     if cfg.get('router'):
-        raise ValueError('0.2 已取消聊天模型自动分类，请刷新页面后再设置。')
+        raise ValueError('0.2 Chat model classification retired, Refresh settings.')
     # Backwards-compatible web API. Keep an explicitly linked difficulty model in sync.
     import codex_ollama
     link=codex_ollama.settings(vault)
     if link.get('follow') and answer!=link['model']:
-        if not answer:raise ValueError('请先取消 Codex 跟随或切换为纯离线规则。')
+        if not answer:raise ValueError('Disable Codex inheritance or use offline rules.')
         codex_ollama.validate_model(answer)
     return vault.settings(dict(answer=answer,**semantic.validated(cfg.get('embed',''))))
 
@@ -131,7 +131,7 @@ def generate(name,system,user,schema=None):
     msg = obj.get('message')
     content = msg.get('content') if isinstance(msg,dict) else None
     if not isinstance(content,str) or not content.strip() or obj.get('done') is not True:
-        raise ModelError('模型没有给出有效结果')
+        raise ModelError('Invalid model result')
     return content.strip()
 
 
@@ -151,7 +151,7 @@ def llm_route(name, q):
             return result['route']
     except ValueError:
         pass
-    raise ModelError('分类结果不符合约束')
+    raise ModelError('Invalid classification')
 
 
 _EXPLAIN = re.compile(
@@ -169,26 +169,26 @@ def remember(vault,data):
     question=field(data.get('query'),3000)
     route=data.get('route')
     if route not in ROUTES or question.startswith('/') or policy.blocked(question) or policy.NO_SAVE.search(policy.norm(question)):
-        raise ValueError('不能为命令或明确限制访问的请求保存纠错。')
+        raise ValueError('Cannot correct commands or access restrictions.')
     vault.remember_route(scope,question,route)
 
 
 def decide(q,mode='auto',model='',*,vault=None,project='',config=None):
     if mode not in ('auto',)+ROUTES:
-        raise ValueError('不支持的路由。')
+        raise ValueError('Unsupported route.')
     cmd=CMD.fullmatch(q) if mode=='auto' else None
     body=field(cmd[2],3000) if cmd else q
     chosen=cmd[1] if cmd else mode
     if policy.blocked(body) and chosen not in ('auto','chat'):
-        return 'clarify','请求含不查库限制，请修改问题或选择普通对话',body
+        return 'clarify','Retrieval forbidden, Edit the question or choose Chat',body
     if chosen=='draft' and policy.NO_SAVE.search(policy.norm(body)):
-        return 'clarify','检测到不保存要求，未创建草稿',body
+        return 'clarify','Storage prohibited, No draft created',body
     if chosen!='auto':
-        return chosen,'显式命令' if cmd else '手动选择',body
+        return chosen,'Explicit command' if cmd else 'Manual selection',body
     if not policy.blocked(q) and not policy.NO_SAVE.search(policy.norm(q)) and vault is not None:
         fixed=vault.correction(project,q)
         if fixed in ROUTES:
-            return fixed,'你保存的同范围、同原句纠错',q
+            return fixed,'Saved correction for this scope, exact match',q
     direct=policy.rule(q,_EXPLAIN)
     if direct:
         return direct
@@ -199,26 +199,26 @@ def decide(q,mode='auto',model='',*,vault=None,project='',config=None):
         import semantic
         try:
             route,score,margin=semantic.intent(cfg,q)
-            suggestion=(f'向量近邻建议{LABELS[route]} · 相似度 {score:.2f} · 分差 {margin:.2f}'
-                        if score>=.55 and margin>=.025 else '向量相似度不足或候选接近')
+            suggestion=(f'Embedding suggestion {LABELS[route]} · Similarity {score:.2f} · margin {margin:.2f}'
+                        if score>=.55 and margin>=.025 else 'Weak or ambiguous embedding match')
             if route=='chat' and score>=.65 and margin>=.06:
                 return 'chat',suggestion,q
         except ModelError as e:
-            suggestion='向量不可用，已降级 · '+str(e)
+            suggestion='Embeddings unavailable, Using fallback · '+str(e)
     elif model:  # explicitly requested comparison only; never read from old user settings
         try:
             predicted=llm_route(model,q)
-            suggestion='Ollama 建议 '+predicted
+            suggestion='Ollama Suggested '+predicted
             if predicted=='chat':
                 return 'chat',suggestion,q
         except ModelError as e:
-            suggestion='模型已降级 · '+str(e)
+            suggestion='Model fallback · '+str(e)
     local,why,strength=nearest_chars(q)
     if not suggestion and local=='chat' and strength>=.55:
         return 'chat',why,q
     if not suggestion and local!='clarify':
-        suggestion='字符近邻建议'+LABELS[local]
-    return 'clarify',suggestion or '意图不明确',q
+        suggestion='Nearest text match'+LABELS[local]
+    return 'clarify',suggestion or 'Unclear intent',q
 
 
 def route_only(vault,query,mode='auto',project=''):
@@ -238,27 +238,27 @@ def run(vault,query,mode='auto',project='',*,decision=None,preview=False):
     result['candidates']=[]
     if (mode=='auto' and not query.startswith('/') and route in ('chat','clarify')
         and not policy.blocked(query) and not policy.NO_SAVE.search(policy.norm(query))):
-        result['candidates']=memories.extract(vault,query,project or '个人','路由台 · 用户原句')['candidates']
+        result['candidates']=memories.extract(vault,query,project or '个人','Router · Original request')['candidates']
     def warn(msg):
         result['warning']=(result['warning']+' '+msg).strip()
     if route=='clarify':
-        warn('还没有检索资料或生成回答。请为本次请求选择操作。')
+        warn('No retrieval or answer yet. Choose an action.')
     elif route=='draft':
         result['draft']=q
     elif route=='recall' and q.startswith('@'):
         stamp,_,text=q[1:].partition(' ')
-        result['reason']='按生效区间查询 · '+stamp
+        result['reason']='Effective date · '+stamp
         entries=memories.as_of(vault,stamp,project,text)
-        result['hits']=[dict(h,snippet=h.get('snippet') or h.get('body',''),pos=h.get('pos',0),channels=['历史查询']) for h in entries[:30]]
-        if len(entries)>30:warn('仅显示前 30 条，完整结果请在个人记忆页面按日期查看。')
+        result['hits']=[dict(h,snippet=h.get('snippet') or h.get('body',''),pos=h.get('pos',0),channels=['History']) for h in entries[:30]]
+        if len(entries)>30:warn('Showing first 30 records, View all results by date in Memory.')
     elif route in ('ask','find','recall'):
         result['hits'],result['warning']=retrieval.search(vault,q,project,'memory' if route=='recall' else '',cfg)
     if route=='ask' and not result['hits']:
-        warn('没有找到可引用的片段，未生成答案。请尝试资料中的关键词。')
+        warn('No citable excerpts, No answer generated. Try keywords from your documents.')
     elif route in ('ask','chat') and not preview:
         model=cfg['answer']
         if not model:
-            warn('未配置回答模型。可在「模型与数据」连接本地 Ollama。')
+            warn('No answer model configured. Connect Ollama in Models & data.')
         else:
             system='你是本地助手，请用用户的语言作答。你不能执行操作、访问网络或保存数据。'
             payload=q
@@ -274,7 +274,7 @@ def run(vault,query,mode='auto',project='',*,decision=None,preview=False):
                     docs=candidate
                 result['used']=len(docs)
             if route=='ask' and not result['used']:
-                warn('问题和材料超出本版上下文预算，请缩短问题。')
+                warn('Context limit exceeded, Shorten the question.')
             else:
                 try:
                     answer=generate(model,system,payload)
@@ -282,9 +282,9 @@ def run(vault,query,mode='auto',project='',*,decision=None,preview=False):
                     if route=='ask':
                         refs=re.findall(r'\[(\d+)\]',answer)
                         if not refs or any(x not in ('1','2','3') or int(x)>len(docs) for x in refs):
-                            warn('回答缺少可用引用或编号越界，请对照原文。')
+                            warn('Missing or invalid citations, Check the sources.')
                 except ModelError as e:
-                    warn(str(e)+'，未生成回答。')
+                    warn(str(e)+', No answer generated.')
     result['ms']=round(1000*(time.perf_counter()-start),1)
     return result
 
@@ -292,22 +292,22 @@ def run(vault,query,mode='auto',project='',*,decision=None,preview=False):
 def workbench(vault,text,mode,project,preference='smart'):
     """Keep explicit choices and historical corrections above web knowledge preferences."""
     if preference not in ('smart','first','classic'):
-        raise ValueError('不支持的资料策略。')
+        raise ValueError('Unsupported search strategy.')
     choice=decide(text,mode,vault=vault,project=project,config=vault.settings())
     route,reason,q=choice
     if (mode!='auto' or preference=='classic' or text.startswith('/') or
-        route in ('draft','find','ask') or '纠错' in reason or policy.blocked(q) or
-        policy.NO_SAVE.search(policy.norm(q)) or '处理给出的原文' in reason):
+        route in ('draft','find','ask') or 'correction' in reason or policy.blocked(q) or
+        policy.NO_SAVE.search(policy.norm(q)) or 'Transform supplied text' in reason):
         return choice
     s=policy.norm(q)
     if route=='recall' or policy.personal(s):
-        return 'ask','个人问题 · 合并检索记忆和文档',q
+        return 'ask','Personal question · Search memory and documents',q
     if re.fullmatch(r'(?:你好|您好|早上好|谢谢|谢谢你|hi|hello|hello there|hey|你是谁)[!。? ]*',s):
         return choice
     if preference=='first':
-        return 'ask','资料优先 · 无依据时不猜测',q
+        return 'ask','Sources first · Require supporting evidence',q
     if policy.CREATE.search(s) or re.match(r'^(?:翻译|改写|润色|写一|编写|translate|rewrite)',s):
         return choice
     if re.search(r'(?:我[们的]|之前|上次|当前|这个|本次|这份|之前的).{0,28}(?:项目|计划|进度|代号|会议|安排|申请|预算|简历|截止|偏好|习惯|约定|清单|记录|决定|作业|课程|课表|文档|表格|成绩)|(?:项目|申请|任务|本周|会议).{0,20}(?:代号|进度|状态|安排|截止|结论|计划|决定)|\b(?:my|our|previous|last)\b.{0,35}\b(?:project|budget|plan|meeting|deadline|notes|preferences?)\b',s):
-        return 'ask','项目或历史问题 · 依据资料回答',q
+        return 'ask','Project or history question · Answer from sources',q
     return choice

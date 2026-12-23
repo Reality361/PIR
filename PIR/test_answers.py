@@ -138,12 +138,12 @@ class Tests(unittest.TestCase):
         q=self.call('cloud-quote',draft=r['draft'],question='demo')
         with patch.object(deepseek,'call',side_effect=deepseek.Failure('offline',False)),patch.object(router,'generate',return_value='本机'):
             self.call('cloud-send',ticket=q['ticket'],confirm=True,private=True)
-        self.assertEqual(self.first()['status'],'本机回退')
+        self.assertEqual(self.first()['status'],'Local fallback')
         self.assertEqual(self.first()['model'],'demo-local')
 
     def test_history_error(self):
         with patch.object(answer_log,'options',side_effect=OSError),patch.object(router,'generate',return_value='完成'):
             r=self.query('/chat hello')
         self.assertEqual(r['answer'],'完成')
-        self.assertIn('失败',r['logNote'])
+        self.assertIn('Could not save history',r['logNote'])
         self.assertEqual(self.rows(),[])

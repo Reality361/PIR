@@ -26,18 +26,18 @@ class Screen:
         if self.buf:self.finish()
         for line in clean(s).splitlines(True):
             a=line.strip()
-            n=('1;91' if re.search('失败|拒绝|错误|不可用|无权限',a) else
-               '1;93' if '授权' in a or '审批' in a else
+            n=('1;91' if re.search('Failed|Denied|Error|Unavailable|Forbidden',a,re.I) else
+               '1;93' if 'grants' in a or 'Approval' in a else
                '1;92' if a.startswith('✓') else
-               '1;95' if a.startswith(('深入','极深','第 ','预览','◆')) else
-               '96' if a.startswith(('常规','/','PIR','▸')) else
-               '92' if a.startswith('轻量') else '90' if a.startswith(('·','Codex ','等待','会话 ','本机')) else '0')
+               '1;95' if a.startswith(('Deep','Ultra','Turn ','Preview','◆')) else
+               '96' if a.startswith(('Standard','/','PIR','▸')) else
+               '92' if a.startswith('Light') else '90' if a.startswith(('·','Codex ','Waiting','Session ','Local')) else '0')
             print(self.ink(line,n),end='',flush=True)
     def render(self,s):
         if not self.color:return s
         if s.lstrip().startswith('```'):
             self.code=not self.code
-            return self.ink('  ┃ '+(s.strip()[3:] or ('代码' if self.code else '结束')),'90')
+            return self.ink('  ┃ '+(s.strip()[3:] or ('Code' if self.code else 'End')),'90')
         if self.code:return self.ink('  ┃ ','90')+self.ink(s,'93')
         if re.match('^#{1,6} ',s):return self.ink('▎ '+s.lstrip('# '),'1;96')
         s=re.sub(r'^(\s*)[-*] ',r'\1• ',s)

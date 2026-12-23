@@ -83,15 +83,15 @@ class TestLive(unittest.TestCase):
 
     def test_broken_before_text(self):
         result=self.request(packet(dict(reasoning_content='private-reasoning')))
-        self.assertEqual(result['status'],'流中断无正文')
+        self.assertEqual(result['status'],'Stream ended without an answer')
         self.assertEqual(result['answer'],'')
         self.conn.request.assert_called_once()
 
     def test_fragmented_key_not_exposed(self):
         raw=packet(dict(content='A'+KEY[:12]))+packet(dict(content=KEY[12:]+'Z'))+packet({},'stop',USE)+b'data: [DONE]\r\n'
         result=self.request(raw)
-        self.assertEqual(result['answer'],'A[密钥]Z')
-        self.assertEqual(''.join(x.get('text','') for x in self.events),'A[密钥]Z')
+        self.assertEqual(result['answer'],'A[key]Z')
+        self.assertEqual(''.join(x.get('text','') for x in self.events),'A[key]Z')
 
     def test_json_compat(self):
         self.response.getheader.return_value='application/json'
@@ -109,7 +109,7 @@ class TestLive(unittest.TestCase):
     def test_partial_length_charged_once(self):
         result=self.request(pieces('部分正文','length'))
         self.assertEqual(result['answer'],'部分正文')
-        self.assertEqual(result['status'],'已截断')
+        self.assertEqual(result['status'],'Truncated')
         self.assertEqual(self.g.status()['spent']['day'],336186)
 
     def test_single_override_and_budget(self):

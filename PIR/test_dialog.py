@@ -289,4 +289,4 @@ class Protocol(unittest.TestCase):
         self.put('model/rerouted',toModel='provider-model')
         self.end()
         self.assertEqual(self.run_turn()['model'],'provider-model')
-        self.assertIn('改派',''.join(self.out))
+        self.assertIn('Rerouted',''.join(self.out))

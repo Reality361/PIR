@@ -7,7 +7,7 @@ from vault import field
 from codex_local import classify, classify_detail, LABELS, SENSITIVE
 
 DEFAULT='qwen3:1.7b'
-MODES={'off':'纯离线规则','hybrid':'混合路由','model':'小模型优先'}
+MODES={'off':'Offline rules','hybrid':'Hybrid','model':'Model first'}
 LEVELS=('light','standard','deep','unsure')
 SCHEMA={'type':'object','additionalProperties':False,'required':['tier'],
         'properties':{'tier':{'type':'string','enum':list(LEVELS)}}}
@@ -38,9 +38,9 @@ def predict(model,text,timeout=12):
     # Check a real local model on each request. Never consult another host.
     text=field(text,6000)
     if classify(text)[0]=='local' or SENSITIVE.search(text):
-        raise router.ModelError('本地指令或疑似凭据不参与推理')
+        raise router.ModelError('Local or sensitive commands excluded')
     if len(text.encode('utf8'))>3000:
-        raise router.ModelError('输入过长')
+        raise router.ModelError('Input too long')
     router.verify(model)
     req=dict(model=model,stream=False,format=SCHEMA,keep_alive='5m',
              messages=[dict(role='system',content=SYSTEM),dict(role='user',content=text)],
@@ -49,7 +49,7 @@ def predict(model,text,timeout=12):
         req['think']=False
     response=router.request('chat',req,timeout)
     if response.get('done') is not True or response.get('done_reason') not in (None,'stop'):
-        raise router.ModelError('输出不完整')
+        raise router.ModelError('Incomplete output')
     try:
         msg=response['message']
         if msg.get('tool_calls') or not isinstance(msg['content'],str):raise ValueError
@@ -57,13 +57,13 @@ def predict(model,text,timeout=12):
         if not isinstance(obj,dict) or set(obj)!={'tier'} or obj['tier'] not in LEVELS:raise ValueError
         return obj['tier']
     except (ValueError,KeyError,AttributeError,TypeError,RecursionError):
-        raise router.ModelError('分类格式不符') from None
+        raise router.ModelError('Invalid classification') from None
 
 def validate_model(name):
     predict(name,'请为一个日期解析函数补上单元测试。',timeout=75)
 
 def configure(store,mode,name):
-    if mode not in ('off','hybrid','model'):raise ValueError('未知路由策略。')
+    if mode not in ('off','hybrid','model'):raise ValueError('Unknown routing policy.')
     name='' if mode=='off' else field(name,150)
     if name:validate_model(name)
     cfg=dict(mode=mode,model=name)
@@ -79,34 +79,34 @@ def decide(store,text,config=None,progress=None):
     info=dict(tier=base,baseline=base,reason=reason,source='offline',model='',ms=0,guess='')
     if base=='local' or mode=='off' or not model:return info
     if len(text.encode('utf8'))>3000:
-        info['reason']='长输入保留离线判断，避免截断'
+        info['reason']='Offline routing for long input, Avoid truncation'
         return info
     if mode=='hybrid' and rule in ('light_rule','deep_rule'):
         return info
-    if progress:progress('本机 Ollama 正在分类 · '+model)
+    if progress:progress('Local Ollama classifying · '+model)
     start=time.monotonic()
     info.update(model=model,source='ollama')
     try:
         guess=predict(model,text)
         info['guess']=guess
         if guess=='unsure':
-            info.update(source='fallback',reason='小模型不确定，沿用离线判断')
+            info.update(source='fallback',reason='Model uncertain, Offline result retained')
         elif base=='deep' and guess!='deep':
-            info.update(source='guard',reason='保留深入档，避免低估复杂任务')
+            info.update(source='guard',reason='Deep tier retained, Complexity guard')
         elif guess=='light' and (rule=='code' or len(text)>360):
-            info.update(source='guard',reason='涉及实现、验证或长文本，至少使用常规档')
+            info.update(source='guard',reason='Implementation, testing or long input, At least standard')
         else:
-            info.update(tier=guess,reason='本机模型判断')
+            info.update(tier=guess,reason='Local classification')
     except (router.ModelError,ValueError,RecursionError) as e:
-        msg=str(e) if isinstance(e,router.ModelError) else '模型响应异常'
-        info.update(source='fallback',reason=msg+'，回退到离线分类')
+        msg=str(e) if isinstance(e,router.ModelError) else 'Invalid model response'
+        info.update(source='fallback',reason=msg+', Offline fallback')
     info['ms']=round(1000*(time.monotonic()-start))
     return info
 
 def describe(r):
-    if not r['model']:return '离线 · '+r['reason']
-    guess=LABELS.get(r['guess'],'不确定' if r['guess']=='unsure' else '无结果')
-    return f"{r['model']} · {r['ms']} ms · 建议{guess} · {r['reason']}"
+    if not r['model']:return 'Offline · '+r['reason']
+    guess=LABELS.get(r['guess'],'Uncertain' if r['guess']=='unsure' else 'No result')
+    return f"{r['model']} · {r['ms']} ms · Suggested {guess} · {r['reason']}"
 
 CASES=[
  ('light','把标题里的“帐户”改成“账户”'),('light','Translate this comment into Chinese.'),
@@ -123,8 +123,8 @@ CASES=[
 
 def benchmark(store):
     cfg=settings(store)
-    if cfg['mode']=='off':raise SystemExit('请先在 Router-Model.cmd 启用小模型。')
-    print('只处理 15 条内置合成任务，不启动 Codex。当前模型',cfg['model'])
+    if cfg['mode']=='off':raise SystemExit('First Router-Model.cmd enable local routing.')
+    print('Processing 15 synthetic tasks, Will not launch Codex. Current model',cfg['model'])
     base=hit=errors=0
     timings=[]
     for i,(target,text) in enumerate(CASES,1):
@@ -133,10 +133,10 @@ def benchmark(store):
         hit+=r['tier']==target
         if r['model']:timings.append(r['ms'])
         if r['source']=='fallback':errors+=1
-        print(f"{i:2}  参考 {target:8}  离线 {r['baseline']:8}  最终 {r['tier']:8}  {describe(r)}  {text}",flush=True)
+        print(f"{i:2}  Reference {target:8}  Offline {r['baseline']:8}  Final {r['tier']:8}  {describe(r)}  {text}",flush=True)
         if errors>=3 and not r['guess']:
-            raise SystemExit('回退较多，提前结束。先检查模型服务，再重新测量。')
-    print(f"离线 {base}/15 · {MODES[cfg['mode']]} {hit}/15 · 模型调用 {len(timings)} · 回退 {errors}")
+            raise SystemExit('Many fallbacks, Stopped early. Check model service, then retest.')
+    print(f"Offline {base}/15 · {MODES[cfg['mode']]} {hit}/15 · Model calls {len(timings)} · Fallbacks {errors}")
     if timings:
-        print('含验证与可能的冷启动，模型路径 P50 / P95 (ms)',*[sorted(timings)[math.ceil(p*len(timings))-1] for p in (.5,.95)])
-    print('参考档位是人为标注，仅供比较。未测云端 token 或任务质量。')
+        print('Includes checks and cold starts, Model latency P50 / P95 (ms)',*[sorted(timings)[math.ceil(p*len(timings))-1] for p in (.5,.95)])
+    print('Labels set manually, For comparison only. Does not measure cloud token or task quality.')

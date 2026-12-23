@@ -170,7 +170,7 @@ class GatewayTests(unittest.TestCase):
             try:return self.send(j)['status']
             except ValueError:return 'blocked'
         with ThreadPoolExecutor(max_workers=2) as t:
-            self.assertCountEqual(list(t.map(submit,jobs)),['blocked','用量未知'])
+            self.assertCountEqual(list(t.map(submit,jobs)),['blocked','Usage unknown'])
         self.http.assert_called_once()
         self.assertEqual(self.g.status()['spent']['day'],jobs[0]['amount'])
 
@@ -214,13 +214,13 @@ class GatewayTests(unittest.TestCase):
             usage=dict(prompt_tokens=121,completion_tokens=2048,completion_tokens_details=dict(reasoning_tokens=2048)))
         with patch('router.generate',return_value='local-answer') as local:
             y=self.send(self.quote(self.review('/deep 归并排序')))
-        self.assertEqual(y['status'],'触限无正文')
+        self.assertEqual(y['status'],'Limit reached without an answer')
         self.assertEqual(y['amount'],56385)
         self.assertEqual(y['reasoning'],2048)
         self.assertEqual(y['answer'],'local-answer')
         self.assertEqual(y['cloud_model'],'deepseek-v4-pro')
         self.assertTrue(y['fallback'])
-        self.assertIn('全部用于思考',y['warning'])
+        self.assertIn('All output tokens went to reasoning',y['warning'])
         self.assertNotIn('internal-marker',str(y)+str(local.call_args)+str(self.g.status()))
         self.assertNotIn(b'internal-marker',self.v.path.read_bytes())
         self.http.assert_called_once()
@@ -231,7 +231,7 @@ class GatewayTests(unittest.TestCase):
         self.http.return_value=dict(OK,choices=[dict(finish_reason='length',message=dict(content='有效片段'))])
         with patch('router.generate',side_effect=AssertionError):
             y=self.send(self.quote())
-        self.assertEqual(y['status'],'已截断')
+        self.assertEqual(y['status'],'Truncated')
         self.assertFalse(y['fallback'])
         self.assertEqual(y['answer'],'有效片段')
         self.assertIsNone(y['reasoning'])
@@ -255,7 +255,7 @@ class GatewayTests(unittest.TestCase):
             self.http.return_value=dict(OK,choices=[dict(finish_reason=code,message=dict(content=''))])
             y=self.send(self.quote())
             self.assertEqual(y['ended'],code)
-            self.assertEqual(y['status'],'无可用正文')
+            self.assertEqual(y['status'],'No answer')
             self.assertNotIn('上限',y['warning'])
 
     def test_override_bound_to_preview(self):

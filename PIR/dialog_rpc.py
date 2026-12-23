@@ -17,8 +17,8 @@ def display(s):
 
 def error_text(err):
     msg=err.get('message') if isinstance(err,dict) else None
-    if not isinstance(msg,str):return 'Codex 未提供详细错误。'
-    msg=re.sub(r'(?i)(?:bearer\s+|sk-|ghp_|PIR_GRANT[= :]+)\S+','[已隐藏]',msg)
+    if not isinstance(msg,str):return 'Codex No details provided.'
+    msg=re.sub(r'(?i)(?:bearer\s+|sk-|ghp_|PIR_GRANT[= :]+)\S+','[redacted]',msg)
     return clean(msg)[:500]
 
 def response(method,p,active,changes,show=display,ask=input):
@@ -26,46 +26,46 @@ def response(method,p,active,changes,show=display,ask=input):
     def allow(title,details):
         text=json.dumps(details,ensure_ascii=False,indent=2)
         if not active or not details or len(text)>30000:
-            show('[PIR] 已拒绝 · '+('非当前会话或轮次' if not active else '权限详情为空或过长')+'\n')
+            show('[PIR] Denied · '+('Different thread or turn' if not active else 'Missing or oversized permission details')+'\n')
             return False
-        show('\n[PIR 单次授权] '+title+'\n'+text+'\n')
+        show('\n[PIR One-time approval] '+title+'\n'+text+'\n')
         try:
-            ok=ask('授权范围见上，输入 yes 同意，其他输入拒绝 > ').strip().lower()=='yes'
-            show('[PIR] '+('已提交同意' if ok else '未输入 yes，已拒绝')+'\n')
+            ok=ask('Review the scope above. Type yes to approve once. Any other input denies access. > ').strip().lower()=='yes'
+            show('[PIR] '+('Approval submitted' if ok else 'Did not enter yes, Denied')+'\n')
             return ok
         except (EOFError,KeyboardInterrupt):
-            show('[PIR] 输入中断，已拒绝。\n')
+            show('[PIR] Input interrupted, Denied. \n')
             return False
     if method=='item/commandExecution/requestApproval':
-        if not (p.get('command') or p.get('networkApprovalContext')):show('[PIR] 缺少命令或网络目标，已拒绝。\n')
-        ok=bool(p.get('command') or p.get('networkApprovalContext')) and allow('命令或联网请求',p)
+        if not (p.get('command') or p.get('networkApprovalContext')):show('[PIR] Missing command or network target, Denied. \n')
+        ok=bool(p.get('command') or p.get('networkApprovalContext')) and allow('Command or network request',p)
         return dict(decision='accept' if ok else 'decline')
     if method=='item/fileChange/requestApproval':
         patch=changes.get(p.get('itemId'))
-        ok=bool(patch) and allow('文件变更',dict(request=p,changes=patch))
-        if not patch:show('\n[PIR] 缺少可核对的文件变更，已拒绝。\n')
+        ok=bool(patch) and allow('File change',dict(request=p,changes=patch))
+        if not patch:show('\n[PIR] Missing reviewable changes, Denied. \n')
         return dict(decision='accept' if ok else 'decline')
     if method=='item/permissions/requestApproval':
-        if not p.get('permissions'):show('[PIR] 权限范围为空，已拒绝。\n')
-        ok=bool(p.get('permissions')) and allow('仅本轮额外权限 · 请核对读写路径和网络范围',p)
+        if not p.get('permissions'):show('[PIR] Permission scope empty, Denied. \n')
+        ok=bool(p.get('permissions')) and allow('Extra permissions this turn · Verify paths and network scope',p)
         return dict(permissions=p['permissions'] if ok else {},scope='turn')
     if method=='mcpServer/elicitation/request':
         schema=p.get('requestedSchema') or {}
         simple=(p.get('mode')=='form' and schema.get('type')=='object'
                 and not schema.get('properties') and not schema.get('required'))
-        ok=simple and allow('MCP 确认',p)
-        if not ok:show('\n[PIR] MCP 交互未批准。复杂表单或登录请用原生 Codex。\n')
+        ok=simple and allow('MCP Confirm',p)
+        if not ok:show('\n[PIR] MCP Interaction denied. Use native client for complex prompts or login Codex. \n')
         return {'action':'accept' if ok else 'decline','content':{} if ok else None,'_meta':None}
     if method=='item/tool/requestUserInput':
         answers={}
         if active:
             for q in p.get('questions',[]):
                 if q.get('isSecret'):continue
-                show('\n[Codex 提问] '+clean(q.get('question',''))+'\n')
+                show('\n[Codex Question] '+clean(q.get('question',''))+'\n')
                 opts=q.get('options') or []
                 for i,opt in enumerate(opts,1):
                     show(str(i)+'. '+clean(opt.get('label'))+' · '+clean(opt.get('description'))+'\n')
-                try:value=ask('回答或选编号，留空跳过 > ').strip()
+                try:value=ask('Answer or enter number, Blank to skip > ').strip()
                 except (EOFError,KeyboardInterrupt):break
                 if value.isdecimal() and len(value)<5 and 1<=int(value)<=len(opts):
                     value=opts[int(value)-1]['label']
@@ -90,7 +90,7 @@ class Server:
         self.reader.start()
         self.reset()
         try:
-            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.7')))
+            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.8')))
             self.send(dict(method='initialized'))
         except BaseException:
             self.close()
@@ -141,14 +141,14 @@ class Server:
         try:
             self.proc.stdin.write(json.dumps(d,ensure_ascii=False).encode()+b'\n')
             self.proc.stdin.flush()
-        except (ValueError,OSError) as e:raise ProtocolError('Codex 通信中断。') from e
+        except (ValueError,OSError) as e:raise ProtocolError('Codex Disconnected.') from e
 
     def receive(self,end):
         while True:
-            if time.monotonic()>=end:raise ProtocolError('等待 Codex 超时。')
+            if time.monotonic()>=end:raise ProtocolError('Waiting Codex Timeout.')
             try:msg=self.events.get(timeout=.2)
             except queue.Empty:continue
-            if msg is None:raise ProtocolError('Codex 已断开，请检查 CLI 版本、登录和项目配置。')
+            if msg is None:raise ProtocolError('Codex Disconnected, Check CLI Version, login and project settings.')
             return msg
 
     def matches(self,p):
@@ -163,13 +163,13 @@ class Server:
             if m in ('item/permissions/requestApproval','item/fileChange/requestApproval','item/commandExecution/requestApproval'):
                 if self.thread and not self.turn and p.get('threadId')==self.thread and p.get('turnId'):
                     self.buffer.append(msg)
-                    self.show('[PIR] 等待核对本轮编号后再询问授权。\n')
+                    self.show('[PIR] Waiting for turn ID before asking for approval. \n')
                     return
                 self.approval_count+=1
-                self.show('[PIR] 收到审批 · '+clean(m)+'\n')
+                self.show('[PIR] approval requests · '+clean(m)+'\n')
             r=response(m,p,self.matches(p),self.changes,self.show,self.ask)
             if r is None:
-                self.show('\n[PIR] 不支持的客户端请求，已拒绝 · '+clean(m)+'\n')
+                self.show('\n[PIR] Unsupported client request, Denied · '+clean(m)+'\n')
                 self.send(dict(id=msg['id'],error=dict(code=-32601,message='Unsupported client request')))
             else:self.send(dict(id=msg['id'],result=r))
             return
@@ -186,7 +186,7 @@ class Server:
             msg=self.receive(end)
             if msg.get('id')==ident and 'method' not in msg:
                 if 'error' in msg:raise ProtocolError(method+' · '+error_text(msg['error']))
-                if not isinstance(msg.get('result'),dict):raise ProtocolError(method+' 响应无效。')
+                if not isinstance(msg.get('result'),dict):raise ProtocolError(method+' Invalid response.')
                 return msg['result']
             self.route(msg)
 
@@ -205,7 +205,7 @@ class Server:
                 emitted=self.partial.pop(item['id'],'')
                 if emitted and text.startswith(emitted):self.output(text[len(emitted):])
                 elif item['id'] not in self.seen:self.output(text)
-                elif text and text!=emitted:self.show('\n[最终正文]\n'+clean(text))
+                elif text and text!=emitted:self.show('\n[Final answer]\n'+clean(text))
                 self.seen.add(item['id'])
                 if hasattr(self.show,'finish'):self.show.finish()
                 self.show('\n')
@@ -216,8 +216,8 @@ class Server:
             kind=item['type']
             if kind=='fileChange':self.changes[item['id']]=item.get('changes')
             if kind in ('commandExecution','fileChange','mcpToolCall','webSearch','contextCompaction'):
-                label={'commandExecution':'命令','fileChange':'文件变更','mcpToolCall':'MCP',
-                       'webSearch':'搜索','contextCompaction':'压缩上下文'}[kind]
+                label={'commandExecution':'Command','fileChange':'File change','mcpToolCall':'MCP',
+                       'webSearch':'Search','contextCompaction':'Compact context'}[kind]
                 tool=clean(item.get('tool',''))[:90] if kind=='mcpToolCall' else ''
                 self.show('\n· '+label+' '+tool+'\n')
         elif m=='item/fileChange/patchUpdated':self.changes[p['itemId']]=p.get('changes')
@@ -226,13 +226,13 @@ class Server:
         elif m=='hook/completed':
             run=p.get('run',{})
             if run.get('status') in ('blocked','stopped','failed'):
-                self.show('\n[钩子] '+clean(run.get('eventName'))+' · '+clean(run['status'])+'\n')
+                self.show('\n[Hook] '+clean(run.get('eventName'))+' · '+clean(run['status'])+'\n')
         elif m=='model/rerouted':
             self.actual=clean(p.get('toModel',''))
-            self.show('\n[Codex 改派] '+self.actual+'\n')
+            self.show('\n[Codex Rerouted] '+self.actual+'\n')
         elif m=='error':
             self.problem=error_text(p.get('error'))
-            if p.get('willRetry'):self.show('\n[Codex 正在重试] '+self.problem+'\n')
+            if p.get('willRetry'):self.show('\n[Codex Retrying] '+self.problem+'\n')
         elif m=='turn/completed':
             self.done=p['turn']
 
@@ -244,7 +244,7 @@ class Server:
         if effort:params['effort']=effort
         start=self.call('turn/start',params,90)['turn']
         self.turn=start.get('id')
-        if not self.turn:raise ProtocolError('缺少轮次编号。')
+        if not self.turn:raise ProtocolError('Missing turn ID.')
         for msg in self.buffer:self.route(msg)
         self.buffer.clear()
         if start.get('status') in ('completed','failed','interrupted') and not self.done:self.done=start
@@ -254,18 +254,18 @@ class Server:
         while not self.done:
             try:
                 now=time.monotonic()
-                if now>=deadline:raise ProtocolError('本轮状态未确认。')
+                if now>=deadline:raise ProtocolError('Turn status unknown.')
                 if now>=wait and not self.printing:
-                    self.show('\n· 等待 Codex 响应中，Ctrl+C 可中断\n')
+                    self.show('\n· Waiting for Codex, Ctrl+C to interrupt\n')
                     wait=now+45
                 try:msg=self.events.get(timeout=.25)
                 except queue.Empty:continue
-                if msg is None:raise ProtocolError('本轮连接已断开。')
+                if msg is None:raise ProtocolError('Connection lost.')
                 self.route(msg)
             except KeyboardInterrupt:
                 if interrupted:raise
                 interrupted=True
-                self.show('\n正在请求停止本轮…\n')
+                self.show('\n Interrupt requested…\n')
                 self.call('turn/interrupt',dict(threadId=thread,turnId=self.turn),15)
                 deadline=time.monotonic()+20
         if self.printing:self.show('\n')
@@ -273,6 +273,6 @@ class Server:
             if it.get('type')=='agentMessage' and it.get('id') not in self.seen:
                 self.show(clean(it.get('text',''))+'\n')
         status=self.done['status']
-        if status=='failed':self.show('本轮失败 · '+(error_text(self.done['error']) if self.done.get('error') else self.problem or '未知错误')+'\n')
+        if status=='failed':self.show('Turn failed · '+(error_text(self.done['error']) if self.done.get('error') else self.problem or 'Unknown error')+'\n')
         self.thread=self.turn=None
         return dict(status=status,model=self.actual,tokens=self.token_total)

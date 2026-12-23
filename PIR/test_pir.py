@@ -87,7 +87,7 @@ class Cases(unittest.TestCase):
         with patch('router.generate',side_effect=AssertionError):
             r=router.run(self.v,'请介绍一下什么是动态规划')
             self.assertEqual(r['route'],'chat')
-            self.assertIn('未配置回答模型',r['warning'])
+            self.assertIn('No answer model configured',r['warning'])
 
     def test_examples(self):
         for q,r in [('我喜欢什么回答风格','recall'),('找一下我的课程资料','find'),
@@ -179,7 +179,7 @@ class Cases(unittest.TestCase):
             r=router.run(self.v,'我偏爱什么')
             with self.assertRaises(router.ModelError):
                 router.llm_route('x','我偏爱什么')
-            self.assertIn('本地规则',r['reason'])
+            self.assertIn('Local rule',r['reason'])
             self.assertEqual(r['route'],'recall')
             self.assertTrue(r['hits'])
         self.assertEqual(len(self.v.list()),1)

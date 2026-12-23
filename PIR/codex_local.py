@@ -12,7 +12,7 @@ SAMPLES = {
  'standard':['实现搜索功能并写测试','修复单元测试报错','分析代码给出改进建议','优化现有页面布局','为接口写使用文档','本地调试 Python 脚本','帮我添加一个新页面','根据文档回答问题','debug a failing test','implement a new endpoint','review this pull request','write a parser'],
  'deep':['设计整个项目的架构','分析并发场景下偶发的数据丢失','严格证明算法的时间复杂度','跨模块重构并验证向后兼容','分析分布式系统死锁','规划生产数据库迁移与回滚','排查内存泄漏并验证根因','设计完整的权限管理系统','diagnose a race condition','design a distributed system','prove correctness of the algorithm','refactor multiple modules without regressions']
 }
-LABELS={'local':'仅查本机','light':'轻量','standard':'常规','deep':'深入'}
+LABELS={'local':'Local only','light':'Light','standard':'Standard','deep':'Deep'}
 SENSITIVE=re.compile(r'(?i)(?:\b(?:sk|ghp|github_pat|xox[baprs])[-_][a-z0-9_-]{10,}|-----BEGIN [^\n]*PRIVATE KEY|(?:api[-_ ]?key|password|passwd|cookie|token|secret|密码|密钥|PIR_GRANT)\s*[:=：]\s*\S+|bearer\s+\S{8,}|127\.0\.0\.1:\d+/\S*#\S+)')
 
 def features(text):
@@ -31,16 +31,16 @@ def classify_detail(q):
     q=field(q,6000)
     s=q.casefold()
     if re.match(r'^/(find|recall|local)(?:\s|$)',s):
-        return 'local','显式本地查询','local'
+        return 'local','Local search requested','local'
     if SENSITIVE.search(q):
-        return 'local','疑似包含凭据，已阻止启动。请先脱敏','blocked'
+        return 'local','Possible credentials, Launch blocked. Redact first','blocked'
     if re.search(r'架构|并发|死锁|竞态|权限|安全审计|严格证明|迁移.{0,12}(数据|库|回滚)|数据.{0,8}(迁移|损坏|丢失)|跨(模块|服务|仓库)|全量重构|分布式|race condition|deadlock|architecture|security audit|prove\b|multi.service|migration',s):
-        return 'deep','涉及复杂推理或高影响变更','deep_rule'
-    if len(q)>1600:return 'standard','长输入保留常规档','long'
+        return 'deep','Complex reasoning or high-impact change','deep_rule'
+    if len(q)>1600:return 'standard','Long input kept at Standard','long'
     if re.search(r'(修复|实现|开发|测试|重构|debug|implement|refactor|fix bug|复盘|retrospective|(?:unit|integration|regression) tests?\b)',s) and not re.search(r'错别字|拼写|typo',s):
-        return 'standard','涉及代码修改或验证','code'
+        return 'standard','Code changes or verification','code'
     if re.search(r'错别字|拼写|一句话|润色|翻译|改文案|补.{0,3}注释|translate\b|typo\b',s) and len(q)<360:
-        return 'light','短文本或局部编辑','light_rule'
+        return 'light','Short text or small edit','light_rule'
     rows,weights=examples()
     v=features(q)
     def size(a):return math.sqrt(sum((n*weights.get(k,3))**2 for k,n in a.items())) or 1
@@ -50,8 +50,8 @@ def classify_detail(q):
         sim=sum(v[k]*n*weights[k]**2 for k,n in r.items())/(norm*size(r))
         scores[tier]=max(scores[tier],sim)
     (best,score),(_,other)=scores.most_common(2)
-    if score<.26 or score-other<.09:return 'standard','近邻依据不足，保留常规档','ambiguous'
-    return best,'本机字符与词组近邻匹配','near'
+    if score<.26 or score-other<.09:return 'standard','Low similarity, Keeping Standard','ambiguous'
+    return best,'Local nearest match','near'
 
 def classify(q):
     return classify_detail(q)[:2]
@@ -71,7 +71,7 @@ def shorten(s,q,cap):
 def compact(db,grant,q,budget=480,kind=''):
     from mcp_bridge import execute
     q=field(q,500)
-    if type(budget)!=int or not 100<=budget<=1200:raise ValueError('正文预算应为 100 到 1200 字。')
+    if type(budget)!=int or not 100<=budget<=1200:raise ValueError('Context budget must be 100 to 1200 chars.')
     groups=[]
     for k,tool in [('memory','pir_recall'),('doc','pir_search')]:
         if grant['scope'] not in ('both',k) or (kind and kind!=k):continue

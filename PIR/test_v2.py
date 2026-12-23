@@ -153,7 +153,7 @@ class Tests(unittest.TestCase):
             self.fake.calls.clear()
             r=router.run(self.v,'/recall crimson',project='甲')
             self.assertEqual([h['title'] for h in r['hits']],['水果'])
-            self.assertEqual(r['hits'][0]['channels'],['向量'])
+            self.assertEqual(r['hits'][0]['channels'],['Vectors'])
             r=router.run(self.v,'/ask crimson',project='甲')
             self.assertEqual(r['answer'],'摘要 [1]')
             self.assertNotIn('SECRET',str(self.fake.calls))
@@ -222,8 +222,8 @@ class Tests(unittest.TestCase):
             self.fake.digest='b'*64
             self.fake.calls.clear()
             r=router.run(self.v,'/find 苹果')
-            self.assertIn('向量检索暂不可用',r['warning'])
-            self.assertEqual(r['hits'][0]['channels'],['关键词'])
+            self.assertIn('Embedding search unavailable',r['warning'])
+            self.assertEqual(r['hits'][0]['channels'],['Keywords'])
             self.assertNotIn('embed',[p for p,d in self.fake.calls])
             self.enable()
             self.assertEqual(semantic.status(self.v)['ready'],0)
@@ -257,13 +257,13 @@ class Tests(unittest.TestCase):
         self.add('不应命中','学费',project='乙')
         hits=router.run(self.v,'/recall tuition',project='甲')['hits']
         self.assertEqual([h['title'] for h in hits],['规划'])
-        self.assertIn('同义词',hits[0]['channels'])
+        self.assertIn('Synonyms',hits[0]['channels'])
 
     def test_citations(self):
         self.add()
         self.v.settings(dict(answer='mock'))
         with patch('router.generate',return_value='没根据 [9]'):
-            self.assertIn('编号越界',router.run(self.v,'/ask 苹果')['warning'])
+            self.assertIn('invalid citations',router.run(self.v,'/ask 苹果')['warning'])
 
     def test_empty_vault_never_embeds_docs(self):
         with patch('router.request',self.fake):

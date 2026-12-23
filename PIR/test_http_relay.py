@@ -73,7 +73,7 @@ class Tests(unittest.TestCase):
         for flag in (None,False,1,'yes'):
             q=self.quote()
             self.assertTrue(q['plain_http'])
-            with self.assertRaisesRegex(ValueError,'明文'):
+            with self.assertRaisesRegex(ValueError,'Plain HTTP'):
                 self.g.send(dict(ticket=q['ticket'],confirm=True,acceptHttp=flag))
         q=self.quote()
         self.configure(base='http://10.1.1.1:8000/v1',key='dummy-second-fixture')

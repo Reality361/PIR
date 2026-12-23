@@ -1,113 +1,63 @@
-# PIR 0.8.5 ｜ 本地路由、个人知识与记忆
+# PIR 0.8.8 · Workspace guide
 
-## 模型目录与分档
+Launch **Start.cmd** for the web workspace or **Dialog-Codex.cmd** from a project directory for a continuous coding session. All PIR controls use English. Your documents, project names, existing memories and conversation language remain yours.
 
-路由台选「Codex · 订阅」→「刷新模型」，展开模型来源查看 CLI 路径、版本和自动分档。Dialog-Codex 空草稿输入 /models 即可刷新并查看列表，无需 /send。此操作可联网更新目录，不提交推理任务。路由台使用 ChatGPT 登录，Dialog 使用项目提供商。终端 /model 中的 current 仅代表该会话，目录默认也不等于 PIR 自动选择。
+## Choose how to answer
 
-## 0.8.5 快速开始
+| Command | Purpose |
+| --- | --- |
+| `/find transaction isolation` | Locate exact passages and source positions. |
+| `/recall editor` | Search your saved memories. |
+| `/draft I prefer small changes with tests.` | Prepare a memory for review. |
+| `/ask What decisions did we make about retries?` | Answer from retrieved sources with citations. |
+| `/chat Explain exponential backoff.` | Ask a general question without searching the library. |
 
-在「模型与数据」设置默认等级和本机模型。路由台问题、新记忆、新笔记、新绑定的 Codex 自动附加上限均预选 L2，批量导入预选 L3。升级不更改已有资料或目录授权。需要调整既有目录时，进入「Codex → 主动记忆」选上限并保存。L2 私人摘录可能随任务发往云端。
+Select a project in **Search scope** to narrow retrieval. **Smart search** can combine memories and documents. **Sources first** requires evidence. Check citations against the original passages, especially when a document contains tables, formulas or hidden content. Import reads stored text and formula caches. Scanned pages require separate OCR.
 
-路由台提供「回答历史」，默认在本机明文保存最近 100 条问答，可随时关闭。依据资料回答时可勾选「以后默认全选」，随后直接发送所选片段，或先核对完整正文。L2 仍需在当页单独授权，L3 不外发。
+## Set up models
 
-在「模型与数据 → 云端回答」中可配置局域网 HTTP。填写私网 IPv4 基址，确认明文传输，使用中转站专用密钥。公网仍要求 HTTPS。
+- **Local answers** — Install Ollama and run **Model.cmd**. Keep the service running. In **Models & data**, click **Detect Ollama**, select a chat model and save.
+- **Embeddings** — Use **Semantic.cmd** to prepare a model, select it and build missing vectors. Keyword search works without embeddings.
+- **Codex routing** — Use **Router-Model.cmd** and **Router-Test.cmd**. Choose a dedicated model or follow the local answer model. Routing classifies the task locally. Codex still processes submitted tasks under its own account and pricing.
+- **DeepSeek** — Set the base URL, model IDs, key, spending limits and review options. Prefer HTTPS. An explicitly approved private HTTP endpoint sends both credentials and content in plain text. Gateway fees can differ from estimates.
+- **Codex in Router** — Choose the subscription engine, refresh models and inspect the suggested effort. A web request runs separately from your project thread. Use Dialog-Codex for continuous development.
 
-路由台选择「Codex · 订阅」后可独立选模型和思考强度。推荐先用「PIR 自动分档」和「PIR 自动」。核对页可单次覆盖强度。记忆草稿、查找原文和仅查记忆保持本地执行。
+The Ollama launchers share port 11439 and the models folder. If a compatible server is already running, reuse it. Stop the original server before launching another download setup.
 
-从单独的解压目录运行外层 Install.cmd。重启工作台后，在知识库导入 DOCX、XLSX、PPTX、CSV 或 TSV。路由台可以选择资料优先和 Codex 订阅，可设置公网 HTTPS 或局域网 HTTP 中转站。导入初始默认 L3，可调整。请阅读[操作示例、隐私和接口限制](WORKBENCH.md)。
+## Dialog-Codex
 
-## 0.7.1 多行动态对话
+Enter inserts a new line. Type `/send` alone to submit the entire draft. Use `/cancel` to discard it, `/single` for immediate submission and `/multi` to restore multiline input. Ctrl+C requests interruption during generation.
 
-从 0.8.4、0.8.3、0.8.2、0.8.1、0.8.0、0.7.1、0.7.0 或 0.6.1 升级时请退出工作台与相关客户端，在单独解压目录运行 Install.cmd，保留原授权。运行 Check-Dialog.cmd 做本地自检。进入项目目录后运行 D:\PIR\Dialog-Codex.cmd。默认回车换行，整段粘贴后在新的一行输入 /send 再按回车，一次性提交。单独输入 /cancel 可丢弃草稿。空草稿时 /resume 恢复最近会话，/single 切到单行，/multi 恢复多行。详见 [动态对话与验收](DIALOG.md)。
+| Command | Effect |
+| --- | --- |
+| `/preview TASK` | Check routing without sending the task to Codex. End with /send. |
+| `/light`, `/standard`, `/deep`, `/ultra` | Prefix a task to choose a tier for one turn. |
+| `/models`, `/models remote` | Inspect the merged catalog or request a configured provider catalog. |
+| `/config`, `/provider` | Manage settings or inspect providers. Changing providers starts a separate session. |
+| `/map standard MODEL_ID` | Pin a model, including a manual ID absent from the CLI catalog. Use auto to clear. |
+| `/effort deep high` | Set a reasoning level supported by that model. |
+| `/backup deep MODEL_ID` | Set a same-provider fallback. Verify it before relying on it. |
+| `/test-models MODEL_ID` | Request a live test after confirmation. It may use credits. |
+| `/save` | Save the current provider mappings, effort and fallback settings. |
+| `/status`, `/permissions` | Inspect the session, working folder and approvals. |
+| `/workspace` | Confirm a new session with write access in the displayed working directory. |
+| `/new`, `/resume` | Start fresh or resume the last saved thread for this folder and provider. |
+| `/color`, `/help`, `/exit` | Toggle colors, list commands or quit. |
 
-## 0.6.1 自动分配 Codex 任务
+**Codex-Config.cmd** opens the setup wizard. For a custom provider, supply the Responses base URL and the environment variable name holding the key. Never paste a secret in a model ID or command. Manual entries do not guarantee provider access. Session token totals can include earlier turns and tool context.
 
-从可信项目目录运行 D:\PIR\Preview-Codex.cmd 只看分配。使用 D:\PIR\Auto-Codex.cmd 时回车即提交新会话首条任务，可能消耗额度。已开启主动记忆时仍可附加相关资料。参见 [配置和验收](AUTO-CODEX.md)。
+## Memory and access
 
-## 0.6 主动记忆与 Agent 自动化
+New questions, individual records and new folder limits default to L2. Bulk imports default to L3. Change these in **Models & data**. Existing records keep their levels. Review extracted memories before saving. For competing facts, check the topic and effective dates before replacing an older record.
 
-使用 [主动记忆指南](AUTOMATION.md) 绑定可信目录。已有 0.5.2 授权可以沿用。安装后运行 Check-Automation.cmd 自检，再用 Automation.cmd 选择目录、自动附加范围和候选策略。默认关闭。启用后摘录可能自动发往 Codex 云端，候选仍须人工审核。回退到 0.6 以前或移动程序前请先用 Automation.cmd 选 2 移除钩子。
+**Connect-Codex.cmd** creates a project grant. Restart Codex, check `/mcp` and try `pir_status`. Use `pir_context` for short project context or `pir_recall` for memories. **Automation.cmd** links a trusted folder. Inspect both hooks with `/hooks`. Include `#no-pir` to skip automation for a turn. Pausing automation does not revoke an MCP grant.
 
-适合单人使用的 Windows x64 源码便携版。你已有的 Python 3.12、Ollama、qwen2.5:1.5b 和 D 盘数据可以继续使用。安装器需要 Python 3.10+ 和 SQLite FTS5，无需 pip、Docker 或管理员权限。包内不含运行时和模型权重。
+L0–L2 can be visible to authorized clients. L2 requires separate approval for cloud answers in the Router. Enabled automation may send matching excerpts without asking on every turn. L3 is excluded from PIR cloud sharing and MCP reads. These controls do not limit independent access granted to Codex outside PIR.
 
-## 0.5.2 Codex 接入
+## Data and recovery
 
-可选数值传 null 时按默认值处理。运行 Check-MCP.cmd 做独立自检，参数说明见 [MCP.md](MCP.md)。
-
-新电脑从 [CODEX.md](CODEX.md) 开始。小模型路由请安装 Ollama，再运行 Router-Model.cmd。基础功能无需 Ollama。自动接入需要 Python 3.11+，CLI 模型选择需本机安装并登录 Codex。
-
-## 0.4.2 功能
-
-- 路由台点「公式排版示例」即可本地预览归并排序证明，无需模型，不产生费用。
-- 云端等待、连接、思考、正文输出、本机回退分别显示。云端流式传回时先以原文展示正文，结束后排版。只在收到实际信号时显示思考，不传递思考原文到浏览器。切换到本机时显示原因、Ollama 模型和等待时长。回退的本机正文生成完成后一次显示。
-- 本机与云端回答、文档和记忆的编辑预览支持 Markdown、表格、代码高亮、复制和数学公式。支持行内 `$...$`、`\(...\)` 和独立的 `$$...$$`、`\[...\]`。围栏代码及行内代码按字面显示。编辑器改动后需重新点预览。复制原文会保留公式分隔符。复制到剪贴板依赖浏览器权限。
-- 所有渲染资源均附在本地。HTML 按文本处理，不加载远程图片，不启用超链接和受信任的 TeX 命令。遇到不支持的公式、超长内容（超过 20 万字符）等情况，显示原文。公式数量上限 400，单条约 6000 字符。渲染器不会自动修正错误论证或多重转义的聊天转录。
-- 前端随包提供 KaTeX 0.19.1、markdown-it 15.1.1、highlight.js 11.13.0，许可见 THIRD_PARTY.txt。不需要 Node、浏览器插件或在线 CDN。
-
-**0.4 新增可选的 DeepSeek 云端回答**。默认关闭。在路由台用 `/deep 请严格证明归并排序的正确性` 即可免费预览。配置、逐次确认、隐私等级和预算详见 [CLOUD.md](CLOUD.md)。升级后先启动新版工作台一次，再重启 MCP 客户端。旧 MCP 进程没有 L3 保护。
-
-## 01　从 0.1.2、0.2.0、0.3.0、0.4.0（含 R2）、0.4.1 、0.4.2 、0.5.0 、0.5.1 、0.5.2 、0.6.0 、0.6.1 或 0.7.0 直接升级
-
-1. 先停止第三方客户端中的 PIR MCP 进程。在旧 Start.cmd 窗口按 Ctrl+C。使用自定义工作台端口时也请关掉对应工作台。Ollama 可以保留运行，安装器不再要求 11439 空闲。
-2. 将整个包解压至独立目录，例如 D:\PIR-Setup。进入 PIR-0.8.5 双击 Install.cmd。目标固定为 D:\PIR，请勿手动覆盖。程序检查原文件，备份旧程序和数据库，再运行离线自检。看到 PIR 0.8.5 INSTALL OK 表示安装通过。冲突时会停止并显示文件名。
-3. 双击 D:\PIR\Start.cmd，查看左上角版本。若原来的 PIR 模型服务仍在运行，可直接沿用。需要本机模型且服务未运行时再启动 Model.cmd。使用当前启动链接，地址中 # 后是会话密钥，请勿分享。
-4. 回退前先关闭云端并移除密钥。0.4 之前的程序没有 L3 限制，即使重新授权也可能读到私人记录。回退时先撤销未到期的 MCP 授权，停止第三方客户端的 PIR 进程及工作台。0.1.2 和 0.2.0 不识别将来生效的记录，如有此类记录会提示先处理。回到解压目录运行 Rollback.cmd 并输入 Y。仅恢复程序，保留当前数据库和模型。0.3 之前的程序不能管理修订历史等新功能，0.1.2 也会恢复原路由策略。回退前请另存完整 data 副本。
-
-全新使用可以运行同一个安装器，目标须为空或不存在。已有 Python 的用户也可把包中 PIR 子目录单独复制到新位置并双击 Start.cmd。另一份便携目录有独立的 data 和 models，默认端口仍相同。
-
-## 02　开启语义向量
-
-1. 停止当前 Model.cmd 后在 D:\PIR 双击 Semantic.cmd。它会启动同一个专用 Ollama，不和 Model.cmd 同时运行。
-2. 如果检测到 127.0.0.1:7897 正在监听，会询问是否使用你之前的代理组合。确认是你自己的代理再输入 Y。程序仅为本次子进程设置 HTTPS_PROXY，并让 localhost、127.0.0.1、registry.ollama.ai 直连。未选时沿用原环境。没有改动全局代理。
-3. 若尚未安装 qwen3-embedding:0.6b，输入 Y 同意从 Ollama 下载，官方标示约 639 MB，建议 D 盘至少预留 2 GB。等待显示向量自检通过。保留该窗口。下载失败仍可使用基础功能，关闭后重新运行同一脚本可重试。
-4. 运行 Start.cmd，打开「模型与数据」，点击「检测 Ollama」。生成回答选择 qwen2.5:1.5b，语义向量选择 qwen3-embedding:0.6b，点击「保存配置」。
-5. 点击「补建索引」，确认让本机向量模型处理所有项目中尚未索引的有效正文及标题。进度显示已覆盖片段数。可以暂停或稍后继续。新增、编辑、导入或恢复后，关键词索引立即生效，向量需要再次点击补建。只改了部分记录时只需计算缺失的片段。
-6. 以后正常启动 Model.cmd 和 Start.cmd 即可。向量不可用时仍可利用 BM25 和词表。若需释放显存，选择关闭向量并保存，会移除向量索引，保留文档和记忆。仅「清空向量」不会停用向量路由。
-
-首次计算会加载模型。4 GB 显存设备可能发生模型换入换出或使用 CPU，建库时尽量减少其他 GPU 任务。服务只使用本机 11439 端口。工作台默认端口为 17861。
-
-## 03　开始使用
-
-| 目的 | 示例 | 执行结果 |
-|---|---|---|
-| 通用对话 | /chat 用 C++ 写一个最小堆 | 只给回答模型当前问题 |
-| 保存偏好 | 记住：我喜欢先看结论，再看推导过程。 | 草稿，点审核和确认保存后才入库 |
-| 查个人记忆 | /recall 喜欢 | 返回当前范围内的有效记忆片段 |
-| 定位原文 | /find 双周复盘 | 在文档与有效记忆中检索，不生成回答 |
-| 依据资料回答 | /ask 根据双周复盘笔记，我应该什么时候开会？ | 有证据时向回答模型提交至多三个片段，建议核对引用 |
-
-知识库可导入 DOCX、XLSX、PPTX、CSV、TSV、UTF-8 Markdown、TXT 或直接粘贴。每篇文档上限 50 万字符，记忆上限 3000 字符。保存的是独立副本。可从 examples 导入复盘示例。检索来源、片段位置、关键词、词表扩展或向量来源均随命中显示，点击可打开原文。记忆支持类别、项目、来源、有效至日期。过期后检索会排除，管理页和备份仍保留。
-
-检索范围默认为全部项目。只想查询某一项目时先选右上角范围。手动模式优先，斜杠命令只在自动路由解析。普通对话不查知识或记忆表。部分自然语言可能误判，涉及敏感内容时使用明确的普通对话模式。
-
-遇到等待选择时，选择本次要做的操作。已执行的结果也可以展开「路由不合适」重新选择。只有主动勾选并再次确认，才会把原句与路由存为纠错。它只匹配同一范围、去掉首尾空白后完全相同的原句。保存到全部项目不会传到单个项目。可在「模型与数据」查看和删除。纠错不能撤回已经发给本机模型的请求。保存路由不会自动保存记忆正文。
-
-## 04　候选、冲突和时间
-
-进入「个人记忆」后可选提取候选、检查冲突或时间线。
-
-- 路由台的自动模式遇到普通对话或待确认的个人陈述时，会尝试从用户原句提取候选。不会把模型回答、手动对话或每次输入写入记忆。明确的记住请求仍走草稿审核流程。
-- 「提取候选」可以选择已导入文档或粘贴多段文字。文档沿用原项目，粘贴时若范围为全部项目则默认存到个人。候选可逐条编辑或忽略。切换项目、关闭面板或刷新前请保存需要的内容。
-- 默认使用本机规则。打开「让本机回答模型补选原句」并确认后，才将筛选过的部分文字交给本机回答模型挑选。只接受原句编号。单次最多展示 50 条。敏感词、疑问句和拒绝记录的文本会尝试跳过，过滤不能识别所有机密，请勿粘贴密钥。多人物对话、转述和日期须自行核实。
-- 记录有生效日、有效至和可选主题。需要长期跟踪同一个字段时，可以使用相同主题，如“回答语言”。不同场景请用更具体的主题，例如“论文写作语言”和“聊天语言”。
-- 保存前，程序在同项目、时间重叠的记忆里查重并提示可能冲突。可以取消、保留并存、修改主题或日期，只有一条冲突时可指定从生效日起取代。发生并发修改时需重新审核。多条冲突不支持一键覆盖。
-- 取代时，旧记忆结束于新生效日前一天。如果两者同一天生效，旧记忆标记为已取代。取代不会在新记录到期后自动恢复旧值。想表达临时例外时应规划不同的有效区间。
-- 两个日期均含当天，按电脑本地日期处理。新记录默认今天生效。旧记录没有生效日时，以原记录最后更新日推定。若更新时已经过期，起点留空，表示未知且不限制早期日期。可编辑纠正。不会自动把“下周”“毕业后”推断成具体日期。
-- 「时间线」查看指定日期有效的记录。也可在路由台输入 /recall @2026-12-01 回答语言 或 /recall @2026-12-01。此处按当前保存的有效区间筛选，不能重建过去数据库的全部状态。检索带关键词时走 FTS，路由台最多显示 30 条。
-- 修改旧记录会保存修订快照。打开记录，展开「修订历史」可载入之前的版本待审核。要保留不同日期的事实请新增并选择取代。直接编辑用于纠正原文。删除记录会删除当前库中的该记录和全部修订，旧备份不受影响。
-
-## 05　接入第三方 AI
-
-在「模型与数据 → 第三方客户端 · MCP → 管理授权」生成独立配置。操作指南和测试示例见 MCP.md。授权默认关闭，存储在本地数据库，工作台关闭后仍有效。撤销后下一次工具调用会被拒绝。请注意第三方客户端可能发送检索结果到外部服务。
-
-## 06　验证与维护
-
-- Test.cmd 运行离线自动化测试，使用临时数据库和本机模拟模型服务。
-- Benchmark.cmd 运行两组路由测试与两组检索对照，不读取你的个人库。等待确认计入未答对。
-- CheckVectors.cmd 在专用 Ollama 已有 qwen3-embedding:0.6b 时验证真实向量计算。使用合成样本和临时库，分别列出 BM25、混合检索和纯向量结果。失败不会伪装成向量测试成绩。重点观察 paraphrase.json 的 Hit@3。
-- session 失效时，重新打开当前 Start.cmd 最新链接。若浏览器限制临时存储，可在重连窗口粘贴当前密钥。排查只需分享 PIR 开头的错误码。
-- JSON 导出含现有条目、隐私等级、主题、有效期和已被取代的记忆，不含历史修订快照、访问授权、纠错、模型配置和向量。恢复会清除目标库已有 MCP 授权。只允许恢复到记录为空的库。大于约 64 MB 时关机复制 data 目录。完整备份请退出程序后复制整个 data 文件夹。
-- 数据库、修订快照、备份、路由纠错均为明文。完整数据库副本可能保留当时有效的授权，恢复副本后应立即核对并撤销不需要的授权。删除当前记录不会清理旧备份。不要把应用目录放在公共同步盘，避免把终端、截图或启动链接发给第三方。不要转发端口。仅连接自己信任的本机模型服务。
-- 安装前快照在 D:\PIR\backup-before-0.8.5-* 中。请妥善保管。程序回滚不自动恢复该数据库，以免丢失升级后新增的内容。如需检查快照，将其复制到单独的空目录，再用 --data 指向副本。
-
-设计、接口和测试口径详见 PLAN.md。应用源码就在 PIR 目录。安装器和辅助测试源码随外层目录提供。
+- Answer history keeps up to 100 eligible answers locally. Turn it off or clear it in **Router**. Deleting a source does not clear history.
+- For a complete local backup, stop PIR and copy the whole data folder, including dialog-profiles. Keep it private. Back up models separately if needed.
+- A JSON export is for moving knowledge records. Restore into an empty library. It omits credentials, history, grants, revisions, vectors and routing corrections.
+- If a browser session expires, reopen the current Start.cmd link. If a request stops unexpectedly, check history and provider usage before retrying.
+- Run **Test.cmd** for offline checks. To troubleshoot a missing model, check the active provider and model ID before performing a paid test.

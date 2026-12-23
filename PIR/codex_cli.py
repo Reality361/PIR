@@ -21,25 +21,25 @@ EFFORTS=('none','minimal','low','medium','high','xhigh')
 
 def config_file():
     base=Path(os.environ.get('CODEX_HOME') or Path.home()/'.codex').expanduser()
-    if not base.is_absolute():raise ValueError('CODEX_HOME 需要绝对路径。')
+    if not base.is_absolute():raise ValueError('CODEX_HOME Absolute path required.')
     return base/'config.toml'
 
 def read_config(path):
     if path.is_symlink() or (path.exists() and getattr(path.stat(),'st_file_attributes',0)&0x400):
-        raise ValueError('不自动修改重定向的配置，请使用手动接入。')
+        raise ValueError('Redirected configuration left unchanged, Connect manually.')
     raw=path.read_bytes() if path.exists() else b''
-    if len(raw)>2_000_000:raise ValueError('配置过大，请手动设置。')
+    if len(raw)>2_000_000:raise ValueError('Config too large, Configure manually.')
     return raw
 
 def parse(raw):
     try:
         import tomllib
     except ImportError:
-        raise ValueError('自动配置需要 Python 3.11+，也可以在工作台手动生成 TOML。') from None
+        raise ValueError('Automatic setup requires Python 3.11+, or generate manually in workspace TOML.') from None
     try:
         return tomllib.loads(raw.decode('utf-8-sig'))
     except (ValueError,RecursionError):
-        raise ValueError('现有或合并后的 TOML 无法解析，请手动检查配置。') from None
+        raise ValueError('Existing or merged TOML invalid, Check configuration manually.') from None
 
 def write_config(path,old,new):
     parse(new)
@@ -48,12 +48,12 @@ def write_config(path,old,new):
         tmp=Path(f.name)
         f.write(new)
     try:
-        if read_config(path)!=old:raise ValueError('配置已变化，停止修改。')
+        if read_config(path)!=old:raise ValueError('Configuration changed, Update stopped.')
         if old:
             with tempfile.NamedTemporaryFile(dir=path.parent,prefix='before-pir-',suffix='.bak',delete=False) as f:
                 f.write(old)
-                print('个人配置备份（含私密信息，请勿分享）',f.name)
-        if read_config(path)!=old:raise ValueError('配置已变化，停止修改。')
+                print('Personal configuration backup(Private information, Do not share)',f.name)
+        if read_config(path)!=old:raise ValueError('Configuration changed, Update stopped.')
         os.replace(tmp,path)
     finally:
         tmp.unlink(missing_ok=True)
@@ -62,8 +62,8 @@ def attach(store,path,project,propose=False,scope='both'):
     old=read_config(path)
     original=parse(old)
     if START.encode() in old:
-        raise ValueError('已配置过 PIR。要更换项目，请先运行 Disconnect-Codex.cmd。')
-    grant=access.issue(store,dict(project=project,label='Codex · 本地接入',scope=scope,propose=propose,
+        raise ValueError('Already configured PIR. To switch project, First run Disconnect-Codex.cmd.')
+    grant=access.issue(store,dict(project=project,label='Codex · Local connection',scope=scope,propose=propose,
         expires=str(dt.date.today()+dt.timedelta(days=30))))
     try:
         block=grant['config']['codex'].encode()
@@ -73,7 +73,7 @@ def attach(store,path,project,propose=False,scope='both'):
         cfg=all_cfg['mcp_servers'].pop(grant['name'])
         if not all_cfg['mcp_servers'] and 'mcp_servers' not in original:del all_cfg['mcp_servers']
         if original!=all_cfg or cfg!=parse(block)['mcp_servers'][grant['name']]:
-            raise ValueError('已有配置冲突，已取消。')
+            raise ValueError('Config conflict, Cancelled.')
         write_config(path,old,new)
     except BaseException:
         access.revoke(store,grant['id'])
@@ -86,11 +86,11 @@ def detach(store,path):
     raw=old.replace(b'\r\n',b'\n')
     m=re.search(rb'\n# BEGIN PIR CODEX ([0-9a-f]{24}) ([0-9a-f]{64})\n(.*?)# END PIR CODEX \1 \2\n',raw,re.S)
     if not m or hashlib.sha256(m[3]).hexdigest()!=m[2].decode():
-        raise ValueError('未检测到完整的自动写入块。请从工作台撤销授权，再检查个人配置。')
+        raise ValueError('Managed section incomplete. Revoke access in workspace, then inspect personal config.')
     key=m[1].decode()
     cfg=parse(m[3])['mcp_servers']['pir_'+key[:8]]
     if Path(cfg['args'][-1]).resolve()!=store.path.resolve():
-        raise ValueError('配置来自另一个数据库，请在原工作台撤销。')
+        raise ValueError('Config belongs to another database, Revoke in original workspace.')
     # Reconstruct the original byte offsets, preserving every unrelated setting.
     a=len(b''.join(old.splitlines(keepends=True)[:raw[:m.start()+1].count(b'\n')]))
     b=len(b''.join(old.splitlines(keepends=True)[:raw[:m.end()].count(b'\n')]))
@@ -99,7 +99,7 @@ def detach(store,path):
     expected['mcp_servers'].pop('pir_'+key[:8])
     after=parse(new)
     if not expected['mcp_servers'] and 'mcp_servers' not in after:del expected['mcp_servers']
-    if expected!=after:raise ValueError('配置块有其他依赖，请手动检查。')
+    if expected!=after:raise ValueError('Other settings depend on this section, Review manually.')
     access.revoke(store,key)
     write_config(path,old,new)
 
@@ -145,7 +145,7 @@ def rpc_catalog(cmd,work,timeout=15,*,env=None):
                 if msg.get('id')==ident and 'method' not in msg:return msg['result']
             raise ValueError
         try:
-            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.7')))
+            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.8')))
             send(dict(method='initialized'))
             data=[]
             cursor=None
@@ -199,36 +199,36 @@ def select(tier,models,pins=None):
     return chosen['name'],next((e for e in preferred if e in chosen['efforts']),'')
 
 def launch_args(cmd,model,effort,q):
-    if SENSITIVE.search(q) or classify(q)[0]=='local':raise ValueError('仅允许普通任务。')
+    if SENSITIVE.search(q) or classify(q)[0]=='local':raise ValueError('Ordinary tasks only.')
     out=list(cmd)
     if model:
-        if not MODEL.fullmatch(model):raise ValueError('模型名异常。')
+        if not MODEL.fullmatch(model):raise ValueError('Invalid model ID.')
         out.extend(['--model',model])
     if effort:
-        if effort not in EFFORTS:raise ValueError('推理档位异常。')
+        if effort not in EFFORTS:raise ValueError('Invalid effort.')
         out.extend(['-c','model_reasoning_effort="'+effort+'"'])
     return [*out,'--',q]
 
 def pick(options,caption):
     for i,x in enumerate(options,1):print(f'  {i}. {x}')
-    s=input(caption+'（输入编号，回车取消） ').strip()
+    s=input(caption+' (type a number or press Enter to cancel) ').strip()
     if not s:return
-    if not s.isdecimal() or not 1<=int(s)<=len(options):raise ValueError('编号无效。')
+    if not s.isdecimal() or not 1<=int(s)<=len(options):raise ValueError('Invalid number.')
     return options[int(s)-1]
 
 def project_menu(store):
     projects=sorted({x['project'] for x in store.list()})
-    if not projects:print('还没有项目。请用 Start.cmd 新增一篇文档或记忆。')
-    else:return pick(projects,'选择 PIR 项目')
+    if not projects:print('No projects. Use Start.cmd Add a document or memory.')
+    else:return pick(projects,'settings PIR Project')
 
 def route(store):
-    q=input('输入任务，或 /find 关键词、/recall 关键词、/local 关键词\n> ').strip()
+    q=input('Enter task, or /find Keywords, /recall Keywords, /local Keywords\n> ').strip()
     import codex_ollama
     result=codex_ollama.decide(store,q,progress=lambda m:print(m,flush=True))
     tier=result['tier']
-    print('本机路由 ·',LABELS[tier],'·',codex_ollama.describe(result))
+    print('Local routing ·',LABELS[tier],'·',codex_ollama.describe(result))
     if SENSITIVE.search(q):
-        print('已拦截疑似凭据，请脱敏。')
+        print('Potential credentials blocked, Redact sensitive information.')
         return
     if tier=='local':
         project=project_menu(store)
@@ -236,76 +236,76 @@ def route(store):
             data=preview(store,dict(query=q,project=project))
             for hit in data['hits']:
                 print(hit['title'],'·',hit['offset'],re.sub(r'[\x00-\x1f\x7f-\x9f]',' ',hit['text']))
-            print('共',len(data['hits']),'条。未启动 Codex。')
+            print('Total',len(data['hits']),'records. Not started Codex.')
         return
     cmd=codex_command()
-    if not cmd:raise ValueError('未检测到 Codex CLI。请按 CODEX.md 安装，运行 codex 登录后重开。')
-    path=input('目标代码目录（完整路径，仅选择可信工作区，回车取消） ').strip().strip('"')
+    if not cmd:raise ValueError('Not detected Codex CLI. Press CODEX.md Install, Run codex Restart after login.')
+    path=input('Project directory(Full path, Trusted folders only, Enter to cancel) ').strip().strip('"')
     if not path:return
     work=Path(path).expanduser()
-    if not work.is_absolute() or not work.is_dir():raise ValueError('请填写已有目录的绝对路径。')
+    if not work.is_absolute() or not work.is_dir():raise ValueError('Enter an existing absolute directory.')
     work=work.resolve()
     private=store.path.resolve().parent
     if work==private or private in work.parents or work in private.parents:
-        raise ValueError('工作目录与 PIR 私有数据重叠。请使用独立的代码目录。')
-    print('使用',cmd[0])
-    print('读取 Codex 可见模型，可能联网。此步骤不提交任务。')
+        raise ValueError('Workspace overlaps PIR private data. Use a separate project directory.')
+    print('Use',cmd[0])
+    print('read access Codex visible models, may connect online. No task will be sent.')
     models=catalog(cmd,work)
     pins_path=store.path.parent/'codex-tiers.json'
     pins=json.loads(pins_path.read_text(encoding='utf-8-sig')) if pins_path.exists() else {}
-    if not isinstance(pins,dict):raise ValueError('请检查 codex-tiers.json。')
-    if not models:print('模型列表不可用，仅可选 CLI 默认设置。请核对登录与版本。')
+    if not isinstance(pins,dict):raise ValueError('Check codex-tiers.json.')
+    if not models:print('Catalog unavailable, Only available option CLI default settings. Check login and version.')
     while True:
         for k,key in enumerate(('light','standard','deep'),1):
             m,e=select(key,models,pins)
-            print(k,LABELS[key],m or 'CLI 默认',e or '默认推理', '←' if key==tier else '')
-        change=input('回车采用当前档，输入 1/2/3 改档，M 绑定模型，Q 退出 ').lower().strip()
+            print(k,LABELS[key],m or 'CLI Default',e or 'default effort', '←' if key==tier else '')
+        change=input('Enter to keep this tier · 1/2/3 change tier · M pin model · Q exit ').lower().strip()
         if not change:break
         if change in ('1','2','3'):tier=('light','standard','deep')[int(change)-1]
         elif change=='m' and models:
-            name=pick([m['name'] for m in models],'为「'+LABELS[tier]+'」选择模型')
+            name=pick([m['name'] for m in models],'for‘'+LABELS[tier]+'’Select model')
             if name:
                 pins[tier]=name
-                if input('将该档的模型名称存为本机偏好？[y/N] ').lower()=='y':
+                if input('Save model for this tier locally? [y/N] ').lower()=='y':
                     pins_path.write_text(json.dumps(pins,ensure_ascii=False,indent=2),encoding='utf8')
         else:return
     model,effort=select(tier,models,pins)
     args=launch_args(cmd,model,effort,q)
-    print('新会话 ·',model or 'CLI 默认','·',effort or '默认推理','·',work)
-    print('任务正文（可见于本机进程参数）\n'+q)
-    print('CLI 沿用已有登录、提供商、项目规则及工具权限，可能使用云端额度。已启用的 Codex 钩子可能自动附加项目资料。')
-    if input('启动 Codex 并提交此任务？[y/N] ').lower()!='y':return
+    print('new session ·',model or 'CLI Default','·',effort or 'default effort','·',work)
+    print('Task text(visible in local process arguments)\n'+q)
+    print('Codex uses your current login, provider, project rules and permissions. Charges may apply. Enabled Codex hooks may attach project data.')
+    if input('Start Codex and submit this task? [y/N] ').lower()!='y':return
     rc=subprocess.call(args,cwd=work)
-    if rc:print('Codex 已退出，返回码',rc,'。未自动重发。')
+    if rc:print('Codex exit code',rc,'. Not retried.')
 
 def main(store,action):
     try:
         if action=='route':return route(store)
         path=config_file()
-        print('个人配置',path)
+        print('Personal config',path)
         if action=='remove':
-            if input('撤销该授权、清除其待审候选并移除 PIR 自动配置？[y/N] ').lower()=='y':
+            if input('Revoke access, Clear proposals and remove PIR automatic config? [y/N] ').lower()=='y':
                 detach(store,path)
-                print('已断开。请重启客户端。')
+                print('Disconnected. Restart client.')
             return
         parse(read_config(path))
         demo=not store.list()
         if demo:
-            if input('空库。创建 Codex 演示项目和两条虚构资料？[y/N] ').lower()!='y':return
-            project='Codex 演示'
-            store.save(dict(kind='doc',project=project,title='山海计划',body='山海计划复盘定在星期四 16:30。',privacy=1))
-            store.save(dict(kind='memory',project=project,title='山海计划代号',body='山海计划的内部代号为 K902。',privacy=1))
+            if input('Empty database. Create Codex demo project with two sample records? [y/N] ').lower()!='y':return
+            project='Codex Demo'
+            store.save(dict(kind='doc',project=project,title='Project Shanhai',body='Project Shanhai review is on Thursday 16:30.',privacy=1))
+            store.save(dict(kind='memory',project=project,title='Project Shanhai code',body='Project Shanhai uses code K902.',privacy=1))
         else:project=project_menu(store)
         if not project:return
-        choice=pick(['仅文档','文档与有效记忆','文档与有效记忆，可投递待审候选'],'授权范围')
+        choice=pick(['Documents only','Documents and memories','Documents and memories, can submit proposals'],'Access scope')
         if not choice:return
-        print('授权项目',project,'·',choice,'· 30 天。包含未来新增 L0–L2，排除 L3。')
-        print('所有使用该个人配置的项目均可发现此工具。读取结果可能送云端。令牌以明文保存在个人配置。')
-        if input('备份个人配置并添加此授权？[y/N] ').lower()!='y':return
-        name=attach(store,path,project,choice.startswith('文档与有效记忆，可'),'doc' if choice=='仅文档' else 'both')
-        print('已写入',name,'。重启本机 Codex，执行 /mcp，先调用 pir_status。')
-        if demo:print('测试提问：用 PIR 查找山海计划的复盘时间和代号。')
-    except (KeyboardInterrupt,EOFError):print('已中止。')
+        print('Project access',project,'·',choice,'· 30 days. including future records L0–L2, excluding L3.')
+        print('All projects using this config can discover the tool. Results may reach cloud. Token stored in plain text in personal config.')
+        if input('Back up configuration and add grant? [y/N] ').lower()!='y':return
+        name=attach(store,path,project,choice.startswith('Documents and memories, can'),'doc' if choice=='Documents only' else 'both')
+        print('Written',name,'. Restart Codex, check /mcp and call pir_status first.')
+        if demo:print('Test question: Use PIR Find the Shanhai review time and code.')
+    except (KeyboardInterrupt,EOFError):print('Stopped.')
     except (ValueError,OSError,KeyError,subprocess.SubprocessError) as ex:
-        print('PIR |',str(ex) if type(ex) is ValueError else '操作未完成，请检查 CLI、配置和文件权限。')
+        print('PIR |',str(ex) if type(ex) is ValueError else 'Incomplete, Check CLI, configuration and file permissions.')
         raise SystemExit(1)

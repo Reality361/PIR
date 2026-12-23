@@ -15,7 +15,7 @@ def parse_message(text):
     candidate=text.lstrip(' \t')
     if not candidate.startswith('/'):return text,False,None
     match=re.match(r'^/(light|standard|deep|ultra|preview)(?:[ \t]|\n)',candidate)
-    if not match:raise ValueError('命令未知或缺少正文，请查看 /help。')
+    if not match:raise ValueError('Unknown command or missing prompt, See /help.')
     op=match[1]
     return candidate[match.end():],op=='preview',None if op=='preview' else op
 
@@ -34,22 +34,22 @@ class Composer:
         return bool(self.lines) or self.overflow
     def cancel(self):
         self.reset()
-        self.show('本条已取消，未发送。')
+        self.show('Draft cancelled, Not sent.')
     def feed(self,line):
         if '\r' in line or '\n' in line:
-            raise ValueError('需要逐行输入。')
+            raise ValueError('Enter one line at a time.')
         if line=='/cancel':
             self.cancel()
             return None
         if line=='/send':
             if self.overflow:
                 self.reset()
-                self.show('整条已丢弃，未发送。正文上限 6000 字。')
+                self.show('Draft discarded, Not sent. Maximum 6000 chars.')
                 return None
             text='\n'.join(self.lines)
             self.reset()
             if text.strip():return text
-            self.show('没有待发送的正文。')
+            self.show('No draft.')
             return None
         if self.overflow:return None
         if not self.lines:
@@ -58,8 +58,8 @@ class Composer:
             if cmd in IDLE or cmd.split()[0] in ('/map','/provider','/config','/save','/effort','/backup','/test-models','/login','/color','/models'):return cmd
             if cmd in ('/multi','/single'):
                 self.single=cmd=='/single'
-                self.show('单行模式 · 回车立即提交。粘贴多行前请先输入 /multi。' if self.single
-                          else '多行模式 · 单独一行 /send 提交，/cancel 取消。')
+                self.show('Single-line mode · Enter sends immediately. Before pasting use /multi.' if self.single
+                          else 'Multiline mode · Type /send on a new line to submit or /cancel to discard.')
                 return None
             if self.single:return line
         # Escape literal terminator lines. One extra leading slash is removed.
@@ -68,14 +68,14 @@ class Composer:
         if self.size>LIMIT:
             self.lines.clear()
             self.overflow=True
-            self.show('输入超长，已停止收集。请单独输入 /cancel 或 /send 清除本条，后续行不会自动发送。')
+            self.show('Input too long, Stopped reading. Type /cancel or /send to clear, Following lines will not be sent.')
         else:self.lines.append(line)
         return None
     def read(self,ask=input):
         while True:
-            if self.overflow:prompt='丢弃中 · /cancel › '
-            elif self.lines:prompt='  … ' if len(self.lines)>1 else '  … /send 提交 › '
-            elif self.single:prompt='\nPIR 单行 › '
+            if self.overflow:prompt='Discarding · /cancel › '
+            elif self.lines:prompt='  … ' if len(self.lines)>1 else '  … /send Submit › '
+            elif self.single:prompt='\nPIR Single line › '
             else:prompt='\nPIR › '
             try:line=ask(prompt)
             except EOFError:

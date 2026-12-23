@@ -49,7 +49,7 @@ class Config(unittest.TestCase):
         self.runop('/backup deep alt')
         self.c.results={'main':'403 无权限'}
         with self.assertRaises(ValueError):self.d.resolve('deep')
-        self.c.results['alt']='通过'
+        self.c.results['alt']='Passed'
         self.assertEqual(self.d.resolve('deep')[0],'alt')
     def test_cmd(self):
         for s in ['/provider official','/config','/models remote','/save','/effort light low']:

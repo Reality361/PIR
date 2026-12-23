@@ -34,13 +34,13 @@ def report(model='',cases=CASES,hybrid=False):
             try:
                 if hybrid:
                     guess,why,_=router.decide(q,'auto',model)
-                    if '降级' in why:
+                    if 'fallback' in why:
                         paths['fallback']+=1
                     elif why.startswith('Ollama'):
                         paths['Ollama']+=1
                     elif guess=='clarify':
                         paths['clarify']+=1
-                    elif why.startswith('本地 3-NN') or why.startswith('本地分类器'):
+                    elif why.startswith('Local 3-NN') or why.startswith('Local classifier'):
                         paths['3-NN']+=1
                     else:
                         paths['rules']+=1

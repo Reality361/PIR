@@ -19,7 +19,7 @@ def issue(store,data):
     scope=data.get('scope','doc')
     expires=day(data.get('expires'))
     if scope not in SCOPES or expires<today():
-        raise ValueError('请检查授权范围和有效期。')
+        raise ValueError('Check the grant scope and expiration date.')
     key=secrets.token_urlsafe(32)
     ident=secrets.token_hex(12)
     name='pir_'+ident[:8]
@@ -33,10 +33,10 @@ def issue(store,data):
             'codex':f'[mcp_servers.{name}]\ncommand = {js(cmd["command"])}\nargs = {js(cmd["args"])}\ndefault_tools_approval_mode = "prompt"\n\n[mcp_servers.{name}.env]\nPIR_GRANT = "{key}"\n'}
     with store.connect(True) as db:
         if not db.execute('SELECT 1 FROM item WHERE project=?',(project,)).fetchone():
-            raise ValueError('该项目不存在，请先准备一个专用项目。')
+            raise ValueError('Project not found, Create a dedicated project first.')
         db.execute('INSERT INTO pir_access VALUES(?,?,?,?,?,?)',(ident,fingerprint(key),label,project,scope,expires))
         if data.get('propose') is True:
-            if scope=='doc':raise ValueError('提交候选需要启用记忆权限。')
+            if scope=='doc':raise ValueError('Enable memory access to submit suggestions.')
             db.execute('INSERT INTO pir_offers VALUES(?)',(ident,))
     return dict(id=ident,name=name,config=config)
 

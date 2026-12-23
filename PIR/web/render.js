@@ -60,8 +60,8 @@ window.PIRRender=(()=>{
   const b=node('button','readAction',label);
   b.type='button';
   b.onclick=async()=>{
-   try{await navigator.clipboard.writeText(text);b.textContent='已复制'}
-   catch{b.textContent='请选中原文复制'}
+   try{await navigator.clipboard.writeText(text);b.textContent='Copied'}
+   catch{b.textContent='Select and copy original'}
    setTimeout(()=>b.textContent=label,1900);
   };
   return b;
@@ -69,7 +69,7 @@ window.PIRRender=(()=>{
  function code(t,root){
   const box=node('div','snippetBox'),top=node('div','row'),pre=node('pre'),c=node('code','hljs',t.content);
   const lang=t.info.trim().split(/\s/)[0].slice(0,32);
-  top.append(node('span','',lang||'代码'),copy(t.content,'复制代码'));
+  top.append(node('span','',lang||'Code'),copy(t.content,'Copy code'));
   if(lang&&window.hljs&&t.content.length<32000&&/^[a-zA-Z0-9+#_.-]+$/.test(lang)&&hljs.getLanguage(lang)){
    c.className='hljs language-'+lang;
    try{hljs.highlightElement(c)}catch{c.textContent=t.content}
@@ -98,12 +98,12 @@ window.PIRRender=(()=>{
      try{
       if(++count>400)throw Error();
       katex.render(t.content,m,{displayMode:display,throwOnError:true,strict:'ignore',trust:false,maxSize:12,maxExpand:500,macros:{}});
-     }catch{m.className='mathError';m.textContent=t.meta.raw;m.title='公式无法渲染，已保留原文'}
+     }catch{m.className='mathError';m.textContent=t.meta.raw;m.title='Math rendering failed, Original retained'}
     }else if(t.type==='fence'||t.type==='code_block')code(t,target);
     else if(t.type==='code_inline')target.append(node('code','inlineCode',t.content));
     else if(t.type==='softbreak'||t.type==='hardbreak')target.append(node('br'));
     else if(t.type==='hr')target.append(node('hr'));
-    else if(t.type==='image')target.append(document.createTextNode('[图片未加载] '+t.content));
+    else if(t.type==='image')target.append(document.createTextNode('[Image not loaded] '+t.content));
     else if(t.content)target.append(document.createTextNode(t.content));
    }
   }
@@ -111,15 +111,15 @@ window.PIRRender=(()=>{
  }
  return function(text){
   const host=node('section','reader'),tools=node('div','row readTools'),view=node('div','prose'),src=node('div','response rawAnswer',text);
-  const toggle=node('button','readAction','查看原文');toggle.type='button';
-  toggle.onclick=()=>{src.hidden=!src.hidden;view.hidden=!src.hidden;toggle.textContent=src.hidden?'查看原文':'查看排版'};
+  const toggle=node('button','readAction','View source');toggle.type='button';
+  toggle.onclick=()=>{src.hidden=!src.hidden;view.hidden=!src.hidden;toggle.textContent=src.hidden?'View source':'Formatted'};
   src.hidden=true;
-  tools.append(toggle,copy(text,'复制原文'));
+  tools.append(toggle,copy(text,'Copy source'));
   host.append(tools,view,src);
   try{
    if(text.length>200000)throw Error();
    draw(text,view);
-  }catch{view.hidden=true;src.hidden=false;toggle.hidden=true;tools.append(node('small','muted','已切换至原文'))}
+  }catch{view.hidden=true;src.hidden=false;toggle.hidden=true;tools.append(node('small','muted','Showing source'))}
   return host;
  };
 })();

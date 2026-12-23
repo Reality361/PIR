@@ -26,11 +26,11 @@ def serve(root,setup=False,route_store=None):
             try:
                 existing=router.models()
             except router.ModelError:
-                raise SystemExit('端口 11439 已占用，无法确认兼容服务。未启动或停止任何进程。') from None
-            print('11439 已有兼容服务，无需重复启动。未修改现有服务或下载模型。')
-            print('请在「模型与数据 → 本机模型」检测并选择。现有模型',', '.join(existing) or '（空）')
+                raise SystemExit('Port 11439 in use, Cannot verify service compatibility. No processes started or stopped.') from None
+            print('11439 Compatible service running, No need to restart. Existing service unchanged and no download started.')
+            print('Open Models & data → Local models and click Detect Ollama. Installed models',', '.join(existing) or '(empty)')
             if (setup and semantic.RECOMMENDED not in existing) or (route_store is not None and codex_ollama.DEFAULT not in existing):
-                print('若需下载推荐模型，先在原服务窗口按 Ctrl+C，再运行本脚本。')
+                print('To download the recommended model, stop the service with Ctrl+C, run this script again.')
             return
     folder=root/'models'
     temp=root/'temp'
@@ -42,7 +42,7 @@ def serve(root,setup=False,route_store=None):
     if setup or route_store is not None:
         with socket.socket() as sock:
             sock.settimeout(.5)
-            if sock.connect_ex(('127.0.0.1',7897))==0 and yes('本次使用你的 127.0.0.1:7897 代理下载，模型清单直连？'):
+            if sock.connect_ex(('127.0.0.1',7897))==0 and yes('Using your 127.0.0.1:7897 proxy for downloads, Direct manifest connection?'):
                 env.update(HTTPS_PROXY='http://127.0.0.1:7897',NO_PROXY='localhost,127.0.0.1,registry.ollama.ai')
     print('Model folder:',folder,flush=True)
     proc=subprocess.Popen([cmd,'serve'],env=env)
@@ -59,33 +59,33 @@ def serve(root,setup=False,route_store=None):
             raise SystemExit('Ollama startup timed out.')
         target=codex_ollama.DEFAULT if route_store is not None else semantic.RECOMMENDED if setup else DEFAULT
         if target not in names and (setup or route_store is not None or not names):
-            print('下载由 Ollama 完成，仅保存到上面的模型目录。跳过仍可使用已有模型。')
-            if yes('从 Ollama 下载 '+target+('（约 639 MB）' if setup else '（约 1.4 GB）' if route_store is not None else '')+'？'):
+            print('Ollama saves downloads in the folder above. Skip to use installed models.')
+            if yes('Download from Ollama · '+target+(' (about 639 MB)' if setup else ' (about 1.4 GB)' if route_store is not None else '')+'?'):
                 code=subprocess.run([cmd,'pull',target],env=env).returncode
                 if code:
-                    print('下载未完成，保留已有模型。稍后可关闭本窗口再运行同一脚本重试。')
+                    print('Download incomplete, Existing models preserved. Close this window and retry later.')
                 names=router.models()
         print('Local models:',', '.join(names) or '(none)')
         if route_store is not None:
             cfg=codex_ollama.settings(route_store)
             if cfg['mode']!='off' and cfg['model'] in names:
-                print('当前 Codex 路由',cfg['model'],codex_ollama.MODES[cfg['mode']])
-            elif target in names and yes('允许本机 '+target+' 判断 Codex 任务难度，保存混合路由设置？'):
+                print('Current Codex Routing',cfg['model'],codex_ollama.MODES[cfg['mode']])
+            elif target in names and yes('Allow local '+target+' to classify Codex task complexity, Save hybrid routing?'):
                 try:
-                    print('正在用虚构任务验证模型，首次加载可能需要一些时间…',flush=True)
+                    print('Checking model with a synthetic task, First load may take a while…',flush=True)
                     codex_ollama.configure(route_store,'hybrid',target)
-                    print('混合路由已启用。用 Codex.cmd 运行，或打开 Router-Test.cmd 做本地对照。')
+                    print('Hybrid routing enabled. Run Codex.cmd, or open Router-Test.cmd for a local comparison.')
                 except router.ModelError as e:
-                    print('未更改配置。',e)
-            print('在「模型与数据 → 本机模型」统一配置分档策略、回答及向量模型。')
+                    print('Settings unchanged.',e)
+            print('In Models & data → Local models, configure routing tiers, answer and embedding models.')
         if setup and target in names:
             try:
                 checked=semantic.validated(target)
-                print('向量自检通过，维度',checked['dim'])
-                print('在工作台的「模型与数据」点击检测，选择向量模型，保存配置并补建索引。')
+                print('Embedding check passed, dimensions',checked['dim'])
+                print('In Models & data, click Detect Ollama, select an embedding model, save and rebuild the index.')
             except router.ModelError as e:
-                print('向量自检未通过。',e)
-        print('保留此窗口。Ctrl+C 停止服务。',flush=True)
+                print('Embedding check failed.',e)
+        print('Keep this window open. Press Ctrl+C to stop the service.',flush=True)
         proc.wait()
     except router.ModelError as e:
         raise SystemExit(str(e)) from None

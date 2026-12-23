@@ -61,16 +61,16 @@ class Tests(unittest.TestCase):
 
     def test_docx(self):
         d,=docs.parse('备忘.DOCX',word())['docs']
-        self.assertEqual(d['body'],'【段落 1】我喜欢用Python。\n【表 1 · 第 1 行】数据库 | SQLite\n【段落 2】结束')
+        self.assertEqual(d['body'],'【Paragraph 1】我喜欢用Python。\n【Table 1 · Row 1】数据库 | SQLite\n【Paragraph 2】结束')
 
     def test_xlsx(self):
         parsed=docs.parse('项目.xlsx',book())
         a,b=parsed['docs']
         self.assertEqual(a['title'],'项目.xlsx · 研发')
-        self.assertIn('A3=我喜欢用 Python。 | Z3=TRUE | AA3=67 | AB3=[公式无缓存]',a['body'])
+        self.assertIn('A3=我喜欢用 Python。 | Z3=TRUE | AA3=67 | AB3=[Missing formula cache]',a['body'])
         self.assertNotIn('omit',str(parsed))
         self.assertEqual(len(parsed['warnings']),5)
-        self.assertEqual(b['body'],'【第 11 行】F11=截止 | G11=1900-01-01')
+        self.assertEqual(b['body'],'【Row 11】F11=截止 | G11=1900-01-01')
 
     def test_date1904(self):
         self.assertIn('1904-01-02',docs.parse('b.xlsx',book('1'))['docs'][1]['body'])
@@ -80,7 +80,7 @@ class Tests(unittest.TestCase):
                      'ppt/_rels/presentation.xml.rels':'''<rels><r Type="x/slide" Id="a" Target="slides/1.xml"/><r Type="x/slide" Id="b" Target="slides/2.xml"/></rels>''',
                      'ppt/slides/1.xml':'<sld><spTree><p><r><t>回顾</t></r></p></spTree></sld>',
                      'ppt/slides/2.xml':'<sld show="0"><spTree><p><r><t>omit</t></r></p></spTree></sld>'})
-        self.assertEqual(docs.parse('演示.pptx',raw)['docs'][0]['body'],'【幻灯片 2】回顾')
+        self.assertEqual(docs.parse('演示.pptx',raw)['docs'][0]['body'],'【Slide 2】回顾')
 
     def test_csv(self):
         s='任务,说明\r\n测试,"逗号,\n下行"\r\n'
@@ -103,7 +103,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.v.list())
 
     def test_candidate(self):
-        for name,raw,where in [('记录.xlsx',book(),'研发 · A3'),('记录.docx',word(),'段落 1')]:
+        for name,raw,where in [('记录.xlsx',book(),'研发 · A3'),('记录.docx',word(),'Paragraph 1')]:
             row=docs.parse(name,raw)['docs'][0]
             saved=self.save([row])['saved'][0]
             x,=dispatch(self.v,'extract',dict(id=saved['id']))['candidates']
@@ -144,7 +144,7 @@ class Tests(unittest.TestCase):
     def test_xml(self):
         for encoding in ['utf-8','utf-16']:
             xml='<!DOCTYPE document [<!ENTITY x "omit">]><document><body><p><t>&x;</t></p></body></document>'
-            with self.assertRaisesRegex(ValueError,'实体'):
+            with self.assertRaisesRegex(ValueError,'entity'):
                 docs.parse('x.docx',package({'word/document.xml':xml.encode(encoding)}))
 
     def test_invalid(self):

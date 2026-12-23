@@ -40,52 +40,52 @@ def blocked(q):
 def rule(q,explain):
     s=norm(q)
     def result(label,why,body=q):
-        return label,'本地规则 · '+why,body
+        return label,'Local rule · '+why,body
     if NO_READ.search(s):
-        return result('chat','明确不查库')
+        return result('chat','Retrieval disabled')
     if NO_SAVE.search(s):
-        return result('chat','明确不保存')
+        return result('chat','Do not save')
     # The text being quoted or translated is not an instruction to read data.
     if re.match(r'^(?:(?:请你?|帮我|请帮我|麻烦)\s*){0,3}(?:翻译|润色|改写|把.{0,12}(?:句|段|话|文字|内容).{0,10}(?:翻译|译成)|(?:please )?(?:translate|rewrite|polish)\b)',s) and re.search(r'[:“「"‘「]|这句|下文|如下|以下',s):
-        return result('chat','处理给出的原文，不查库')
+        return result('chat','Transform supplied text, no retrieval')
     m=DRAFT.match(q)
     if m:
         body=(m[1] or m[2]).strip()
         # Keep the whole sentence if stripping a prefix would remove meaning.
         if not m[1] or '记得' in q[:8]:
             body=q
-        return result('draft','明确要求保存，等待审核',body or q)
+        return result('draft','Save requested, Pending review',body or q)
     if re.match(r'^(?:请问|请|帮我)?(?:什么是|什么叫|如何|为什么|怎样|怎么)|^what (?:is|are) (?!my )',s) and not GROUND.search(s):
-        return result('chat','通用问题，不查库')
+        return result('chat','General question, no retrieval')
     source=SOURCE.search(s)
     grounded=source and GROUND.search(s)
     locate=FIND.search(s)
     if source and re.search(r'(?:我的|上传的|保存的|这份|那份|\bmy\b)',s) and re.search(r'翻译|译成|润色|改写|\b(?:translate|polish|rewrite)\b',s):
-        return result('ask','使用已有材料转换内容')
+        return result('ask','Transform saved content')
     if not grounded and not locate and re.search(r'为什么|怎么办|应该|如何解决|怎么样才能|\bdo i (?:need|have to|require)\b|\bwhy (?:do|did|should) i\b',s):
-        return result('chat','讲解或建议，不查库')
+        return result('chat','Explanation or advice, no retrieval')
     if not grounded and re.search(r'^(?:请|帮我|给我|请帮我)?(?:写|撰写|设计|讲讲|翻译|润色|解释一下)|^(?:please )?(?:write|draft|translate|create|explain)\b',s) and not re.search(r'我的|这[份个几两篇些]|那[份个几两篇些]|上传|知识库|\b(my|these|our) (notes?|reports?|files?|documents?)\b',s):
-        return result('chat','通用创作，不查库')
+        return result('chat','Creative writing, no retrieval')
     if grounded or (source and ACTION.search(s) and (
         re.search(r'我的|这[份个几两篇些]|那[份个几两篇些]|上周|日志|会议纪要|课件|笔记|周报|知识库|\b(my|our|these|the)\b',s)
         or re.match(r'总结|概括|归纳|比较|对比|提炼|梳理|读完|分析|汇总|整理',s))):
         if not locate or re.search(r'并|然后|再|and (?:summari|compare|analy)',s):
-            return result('ask','依据现有资料作答')
+            return result('ask','Answer from sources')
     if (locate or (source and re.search(r'哪(?:里|儿)有|在哪|放哪|位置|原文[?。! ]*$|含有|展示出来|列出来|\bwhere (?:is|are)|which file|show me\b',s))
             or re.search(r'\bwhich file\b',s)):
-        return result('find','定位原文或查找资料')
+        return result('find','Find sources')
     if CREATE.search(s) and not re.match(r'(?:请)?(?:记住|记下)',s) and not STORE.search(s):
-        return result('chat','写作、编程或转换，不查库')
+        return result('chat','Writing, coding or conversion, no retrieval')
     if STORE.search(s) and not re.search(r'如何|怎么|为什么|什么是|能否|能不能|[?？]',s):
-        return result('draft','明确要求更新记忆，等待审核')
+        return result('draft','Memory update requested, Pending review')
     if re.search(r'^(?:请问|请|帮我)?(?:什么是|什么叫|如何|为什么|怎样)|^what (?:is|are) (?!my )',s):
-        return result('chat','通用问题，不查库')
+        return result('chat','General question, no retrieval')
     if personal(s) and re.search(r'偏好|习惯|个人信息|开发环境|preferences?',s):
-        return result('ask','个人资料与记忆联合回答')
+        return result('ask','Use documents and memories')
     if PERSON.search(s) and not re.search(r'^(?:帮我|给我|为我|请帮我|教我|告诉我如何|我想知道什么是)',s):
-        return result('recall','询问个人经历或偏好')
+        return result('recall','Personal experience or preference')
     if explain.search(s) or re.fullmatch(r'(?:你好|您好|早上好|谢谢|谢谢你|hi|hello|hello there|hey|你是谁)[!。? ]*',s):
-        return result('chat','普通对话，不查库')
+        return result('chat','Chat, no retrieval')
     return None
 
 

@@ -35,7 +35,7 @@ def proposal(text,stop=False):
             found.append(line)
             if len(found)==(2 if stop else 1):break
     if not found:return None
-    return dict(title=('进度' if stop else '偏好' if PREF.search(found[0]) else '约定')+' · '+found[0][:32],body='。'.join(found))
+    return dict(title=('Progress' if stop else 'Preference' if PREF.search(found[0]) else 'Agreement')+' · '+found[0][:32],body='。'.join(found))
 
 def keywords(q):
     return {w for w in tokens(q) if len(w)>=2} - set('项目 之前 这个 需要 如何 我的 根据 使用 我们 帮我 帮忙 一下 请问 继续 上次 一个 实现 完成 可以 进行 代码 this that your project with from please use code write add test'.split())
@@ -50,7 +50,7 @@ def context(db,g,b,q):
     if more and g['scope']!='doc':
         row=db.execute("""SELECT i.id,i.kind,i.rev,i.title,substr(i.body,1,640) snippet,0 pos
             FROM pir_now i LEFT JOIN pir_privacy p ON p.id=i.id WHERE i.project=? AND i.kind='memory'
-            AND (i.title LIKE '进度 · %' OR i.category IN ('项目','决定'))
+            AND (i.title LIKE '进度 · %' OR i.title LIKE 'Progress · %' OR i.category IN ('项目','决定'))
             AND (i.expires='' OR i.expires>=?) AND coalesce(p.level,2)<=?
             ORDER BY i.updated DESC,i.id DESC LIMIT 1""",(g['project'],today(),b['level'])).fetchone()
         if row:rows.append(dict(row))
@@ -106,12 +106,12 @@ def credentials(db):
 
 def canonical(work):
     p=Path(work)
-    if not p.is_absolute() or not p.is_dir():raise ValueError('请输入已存在的工作目录绝对路径。')
+    if not p.is_absolute() or not p.is_dir():raise ValueError('Enter the absolute path to an existing working directory.')
     p=p.resolve(strict=True)
     for private in (ROOT,cli.config_file().parent.resolve()):
         if p==private or p in private.parents or private in p.parents:
-            raise ValueError('请选择独立于 PIR 和 Codex 配置的可信代码目录。')
-    if p==Path.home().resolve() or p==Path(p.anchor):raise ValueError('请指定单独的项目目录。')
+            raise ValueError('Choose a trusted folder separate from PIR and Codex configuration.')
+    if p==Path.home().resolve() or p==Path(p.anchor):raise ValueError('Use a dedicated project folder.')
     return str(p)
 
 def binding_default(db,path):
@@ -124,9 +124,9 @@ def binding_default(db,path):
 def bind(db,work,gid,capture=False,level=None,budget=480):
     path=canonical(work)
     grant=credentials(db).get(gid)
-    if not grant or (capture and not grant['propose']):raise ValueError('授权缺失、只读或已失效。')
+    if not grant or (capture and not grant['propose']):raise ValueError('Missing grant, Read-only or expired.')
     if level is None:level=binding_default(db,path)
-    if type(level) is not int or level not in (0,1,2) or budget not in LIMITS:raise ValueError('请检查隐私和字数限制。')
+    if type(level) is not int or level not in (0,1,2) or budget not in LIMITS:raise ValueError('Check privacy and character limits.')
     db.execute('DELETE FROM pir_auto WHERE path=?',(path,))
     db.execute('INSERT INTO pir_auto VALUES(?,?,?,?,?,1)',(path,gid,int(capture),level,budget))
 
@@ -136,13 +136,13 @@ def turnkey(ev):
     return hashlib.sha256(json.dumps(fields).encode()).hexdigest()
 
 def submit_draft(db,g,obj):
-    if not obj:return '无候选'
+    if not obj:return 'No suggestions'
     for table in ('pir_inbox','item'):
         if db.execute('SELECT 1 FROM '+table+' WHERE project=? AND body=?',(g['project'],obj['body'])).fetchone():
-            return '已去重'
+            return 'Duplicates removed'
     try:inbox.offer(db,g,obj)
-    except ValueError:return '候选未入队'
-    return '新增待审'
+    except ValueError:return 'No suggestions queued'
+    return 'Pending review'
 
 def handle(db,ev,work):
     event=ev.get('hook_event_name')
@@ -167,7 +167,7 @@ def handle(db,ev,work):
     if event==SUBMIT:
         extra,n=context(db,g,b,text)
         if capture and key:db.execute("INSERT INTO pir_auto_turn VALUES(?,?,datetime('now'))",(path,key))
-    status=submit_draft(db,g,proposal(text,event==STOP)) if capture else '仅召回'
+    status=submit_draft(db,g,proposal(text,event==STOP)) if capture else 'Recall only'
     db.execute("INSERT INTO pir_auto_log VALUES(?,datetime('now','localtime'),?,?,?,?)",(path,event,n,len(extra),status))
     db.execute('DELETE FROM pir_auto_log WHERE path=? AND rowid NOT IN (SELECT rowid FROM pir_auto_log WHERE path=? ORDER BY rowid DESC LIMIT 20)',(path,path))
     if extra:return dict(hookSpecificOutput=dict(hookEventName=SUBMIT,additionalContext=extra))
@@ -193,22 +193,22 @@ def control(store,d):
     path=field(d.get('path'),2048)
     op=d.get('op')
     with store.connect(True) as db:
-        if d.get('confirm') is not True:raise ValueError('需要确认。')
+        if d.get('confirm') is not True:raise ValueError('Confirmation required.')
         if op=='remove':db.execute('DELETE FROM pir_auto WHERE path=?',(path,))
         elif op=='level':
             new=d.get('level')
-            if type(new) is not int or new not in (0,1,2):raise ValueError('主动记忆上限只允许 L0、L1 或 L2。')
+            if type(new) is not int or new not in (0,1,2):raise ValueError('Automatic memory limit must be L0, L1 or L2.')
             row=db.execute('SELECT gid,level FROM pir_auto WHERE path=?',(path,)).fetchone()
             if not row or row['gid']!=d.get('gid') or row['level']!=d.get('previous'):
-                raise ValueError('目录绑定已变化，请刷新。')
+                raise ValueError('Folder mapping changed, Refresh.')
             if new>row['level'] and (d.get('allowMore') is not True or row['gid'] not in credentials(db)):
-                raise ValueError('请确认扩大自动附加范围，并检查授权是否有效。')
+                raise ValueError('Confirm the expanded scope, and verify the grant.')
             db.execute('UPDATE pir_auto SET level=? WHERE path=?',(new,path))
             db.execute('DELETE FROM pir_auto_turn WHERE path=?',(path,))
         elif op in ('pause','resume'):
             db.execute('UPDATE pir_auto SET enabled=? WHERE path=?',(int(op=='resume'),path))
             db.execute('DELETE FROM pir_auto_turn WHERE path=?',(path,))
-        else:raise ValueError('无效操作。')
+        else:raise ValueError('Invalid action.')
     return state(store)
 
 def simulate(store,d):
@@ -216,39 +216,39 @@ def simulate(store,d):
     with store.connect() as db:
         b=db.execute('SELECT * FROM pir_auto WHERE path=? AND enabled=1',(field(d.get('path'),2048),)).fetchone()
         g=credentials(db).get(b['gid']) if b else None
-        if not g:raise ValueError('请检查目录绑定、暂停状态和授权。')
-        if unsafe(q) or PROBE.search(q):return dict(text='本轮跳过',chars=0,draft=None)
+        if not g:raise ValueError('Check the folder mapping, pause status and grant.')
+        if unsafe(q) or PROBE.search(q):return dict(text='Skipped this turn',chars=0,draft=None)
         txt,n=context(db,g,b,q)
-        return dict(text=txt or '没有合适的摘录',chars=len(txt),draft=proposal(q) if b['capture'] and g['propose'] else None)
+        return dict(text=txt or 'No relevant excerpts',chars=len(txt),draft=proposal(q) if b['capture'] and g['propose'] else None)
 
 def command():
     parts=[Path(sys.executable).absolute().as_posix(),'-I','-B','-X','utf8',(ROOT/'agent_hook.py').as_posix()]
     if os.name!='nt':return shlex.join(parts)
     if not all(re.fullmatch(r'[\w .:/()\-]+',p) for p in parts):
-        raise ValueError('请使用只含中英文、数字、空格、括号、点、下划线或短横线的安装路径。')
+        raise ValueError('Use only Chinese or English letters, digits, spaces, parentheses, periods, underscores or hyphens in the installation path.')
     if any(re.search(r'[ ()]',p) for p in parts):
         shell=(Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe').as_posix()
-        if not re.fullmatch(r'[A-Za-z]:/[\w./-]+',shell):raise ValueError('请检查 Windows 系统目录。')
+        if not re.fullmatch(r'[A-Za-z]:/[\w./-]+',shell):raise ValueError('Check Windows System folder.')
         return shell+' -NoProfile -NonInteractive -Command "& '+' '.join("'"+p+"'" for p in parts)+'"'
     return ' '.join(parts)
 
 def unique_pairs(pairs):
     result=dict(pairs)
-    if len(result)!=len(pairs):raise ValueError('现有 hooks.json 有重复字段，请先检查。')
+    if len(result)!=len(pairs):raise ValueError('Existing hooks.json contains duplicate fields, Check first.')
     return result
 
 def hook_config(old,remove):
     data=json.loads(old.decode('utf-8-sig'),object_pairs_hook=unique_pairs) if old else {}
     if not isinstance(data,dict) or not isinstance(data.get('hooks',{}),dict):
-        raise ValueError('现有 hooks.json 结构异常。')
+        raise ValueError('Existing hooks.json Invalid structure.')
     hooks=data.setdefault('hooks',{})
     entry={'hooks':[{'type':'command','command':command(),'timeout':5}]}
     changed=False
     for event in (SUBMIT,STOP):
         rows=hooks.get(event,[])
-        if not isinstance(rows,list):raise ValueError('现有钩子应为列表。')
+        if not isinstance(rows,list):raise ValueError('Existing hooks must be a list.')
         if any('agent_hook.py' in json.dumps(x) and x!=entry for x in rows):
-            raise ValueError('已有不同的 agent_hook.py 配置，请先核对用户 hooks.json，未覆盖。')
+            raise ValueError('Conflicting agent_hook.py Configuration, Check user settings hooks.json, No changes made.')
         if remove and entry in rows:
             hooks[event]=[x for x in rows if x!=entry]
             if not hooks[event]:del hooks[event]
@@ -272,49 +272,49 @@ def install_hooks(remove=False):
         if old:
             with tempfile.NamedTemporaryFile(dir=path.parent,prefix='before-pir-hooks-',suffix='.bak',delete=False) as f:
                 f.write(old)
-                print('用户钩子备份，请勿分享',f.name)
-        if cli.read_config(path)!=old:raise ValueError('钩子配置已变化，请重试。')
+                print('User hook backup, Do not share',f.name)
+        if cli.read_config(path)!=old:raise ValueError('Hook configuration changed, Try again.')
         os.replace(tmp,path)
     finally:tmp.unlink(missing_ok=True)
 
 def wizard(store):
-    print('PIR 0.6 · Codex 主动记忆\n用户钩子文件',cli.config_file().with_name('hooks.json'))
+    print('PIR 0.8.8 · Codex active memory\n User hook file',cli.config_file().with_name('hooks.json'))
     for b in state(store):
-        print(b['path'],'→',b['project'],'L'+str(b['level']),'开启' if b['enabled'] and b['valid'] else '暂停或失效')
-    choice=input('1 绑定或调整项目    2 移除全部 PIR 自动化    回车退出\n> ').strip()
+        print(b['path'],'→',b['project'],'L'+str(b['level']),'Enable' if b['enabled'] and b['valid'] else 'Paused or expired')
+    choice=input('1 Link or edit a project    2 Remove all PIR automation    Enter to exit\n> ').strip()
     if choice=='2':
-        if input('保留原 MCP 授权和候选，清除所有绑定、日志和本程序的两个钩子？[y/N] ').lower()=='y':
+        if input('Keep existing MCP grants and suggestions, Remove all mappings, logs and both PIR hooks? [y/N] ').lower()=='y':
             with store.connect(True) as db:
                 db.execute('DELETE FROM pir_auto')
                 install_hooks(True)
-            print('已移除。请重启 Codex。')
+            print('Removed. Restart Codex.')
         return
     if choice!='1':return
-    if store.path.resolve()!=(ROOT/'data'/'pir.sqlite3').resolve():raise ValueError('自动化仅支持程序默认数据目录。')
+    if store.path.resolve()!=(ROOT/'data'/'pir.sqlite3').resolve():raise ValueError('Automation requires the default data folder.')
     with store.connect() as db:grants=list(credentials(db).values())
-    if not grants:raise ValueError('没有可用的 Codex 授权。请先运行 Connect-Codex.cmd 并确认配置。')
+    if not grants:raise ValueError('No available Codex grants. First run Connect-Codex.cmd and check settings.')
     options=[g['project']+' · pir_'+g['grant_id'][:8]+' · '+g['scope']+' · '+g['expires'] for g in grants]
-    pick=cli.pick(options,'选择已授权的 PIR 项目')
+    pick=cli.pick(options,'Choose an authorized PIR Project')
     if not pick:return
     g=grants[options.index(pick)]
-    path=canonical(input('可信代码目录绝对路径（例如 D:\\Dev\\PIR-Test，需先建好）\n> ').strip().strip('"'))
-    print('仅精确匹配目录。命中时摘录随任务进入 Codex，可能发送到云端，之后无需逐轮确认。')
-    print('仅限制自动附加。MCP 工具仍按原授权工作。用户级钩子接收每个目录的事件，未绑定目录不检索、不记日志。')
+    path=canonical(input('Absolute path to a trusted folder(Example D:\\Dev\\PIR-Test, must already exist)\n> ').strip().strip('"'))
+    print('Exact folder matches only. Relevant excerpts will accompany tasks sent to Codex, Data may go to the cloud, No further confirmation per turn.')
+    print('Only limits automatic context. MCP Tools retain their existing permissions. User hooks receive events for all folders, Unlinked folders skip retrieval, and logging.')
     with store.connect() as db:default=binding_default(db,path)
-    level=int(input(f'自动附加上限 0 / 1 / 2（回车选 L{default}，L2 可包含私人记忆，L3 始终排除） ') or str(default))
-    budget=int(input('每轮字符上限 320 / 480 / 800（默认 480） ') or '480')
-    capture=bool(g['propose'] and input('从你的偏好和助手最终进度摘录短句到本地待审区？[y/N] ').lower()=='y')
-    print(path,'→',pick,'· L'+str(level),'·',budget,'字 ·', '召回和候选' if capture else '仅召回')
-    print('将合并用户级 UserPromptSubmit 和 Stop\n',command())
-    if input('同意自动附加并保存？[y/N] ').lower()!='y':return
+    level=int(input(f'Auto-attach limit 0 / 1 / 2 (Enter for L{default}. L2 may include private memories. L3 is always excluded.) ') or str(default))
+    budget=int(input('Character limit per turn 320 / 480 / 800 (default 480) ') or '480')
+    capture=bool(g['propose'] and input('Queue excerpts from preferences and final progress reports for local review? [y/N] ').lower()=='y')
+    print(path,'→',pick,'· L'+str(level),'·',budget,'chars ·', 'Recall and suggestions' if capture else 'Recall only')
+    print('Merge user-level UserPromptSubmit and Stop\n',command())
+    if input('Allow automatic context and save? [y/N] ').lower()!='y':return
     with store.connect(True) as db:
         bind(db,path,g['grant_id'],capture,level,budget)
         install_hooks()
-    print('绑定完成。请重启 Codex，在选定目录用 /hooks 核对并信任两项。输入 #no-pir 可跳过一轮。')
+    print('Linked. Restart Codex in the selected folder and review both hooks with /hooks. Include #no-pir to skip one turn.')
 
 def main(store):
     try:wizard(store)
-    except (KeyboardInterrupt,EOFError):print('已取消。')
+    except (KeyboardInterrupt,EOFError):print('Cancelled.')
     except (ValueError,OSError,sqlite3.Error,TypeError,AttributeError) as e:
-        print('设置未完成，请检查配置、目录及 Python 版本。',str(e) if type(e) is ValueError else type(e).__name__)
+        print('Setup incomplete, Check settings, folder and Python Version.',str(e) if type(e) is ValueError else type(e).__name__)
         raise SystemExit(1)

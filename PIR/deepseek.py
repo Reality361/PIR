@@ -11,8 +11,8 @@ PATH='/chat/completions'
 MODELS={'flash':'deepseek-flash','deep':'deepseek-v4-pro'}
 # Peak CNY per million tokens. In microyuan/token. All input billed as cache miss for estimates.
 RATES={'deepseek-flash':(2,8),'deepseek-v4-pro':(9,27)}
-ERRORS={400:'请求格式异常',401:'密钥未获接受',402:'账户余额不足',403:'服务拒绝访问',
-        404:'请核对 API 路径及模型 ID',422:'参数无效',429:'超过速率限制',500:'服务内部错误',503:'服务繁忙'}
+ERRORS={400:'Malformed request',401:'Key rejected',402:'Insufficient balance',403:'Access denied',
+        404:'Check selection API path and model ID',422:'Invalid parameters',429:'Rate limit exceeded',500:'Internal server error',503:'Service busy'}
 
 
 class Failure(Exception):
@@ -63,7 +63,7 @@ def read_stream(reader,key,report):
         # Withhold any suffix that could be the start of a key split across two events.
         nonlocal pending
         if not report:return
-        candidate=(pending+text).replace(key,'[密钥]')
+        candidate=(pending+text).replace(key,'[key]')
         partial=0
         if not final:
             for i in range(min(len(key)-1,len(candidate)),0,-1):
@@ -112,7 +112,7 @@ def read_stream(reader,key,report):
                 finish=choice['finish_reason']
     except (OSError,http.client.HTTPException,ValueError,RecursionError):
         done=False
-    text=''.join(answer).replace(key,'[密钥]')
+    text=''.join(answer).replace(key,'[key]')
     flush('',True)
     if not done or not isinstance(finish,str):
         finish='interrupted'
@@ -120,7 +120,7 @@ def read_stream(reader,key,report):
 
 
 def call(key,body,report=None,*,base=endpoint.OFFICIAL,allow_http=False):
-    if base==endpoint.OFFICIAL and body.get('model') not in RATES:raise Failure('不支持的模型',False)
+    if base==endpoint.OFFICIAL and body.get('model') not in RATES:raise Failure('Unsupported model',False)
     keyring_win.validated(key)
     conn=None
     started=False
@@ -133,27 +133,27 @@ def call(key,body,report=None,*,base=endpoint.OFFICIAL,allow_http=False):
         if report:report('waiting')
         r=conn.getresponse()
         if r.status!=200:
-            raise Failure('DeepSeek HTTP '+str(r.status)+' · '+ERRORS.get(r.status,'未完成调用'),
+            raise Failure('DeepSeek HTTP '+str(r.status)+' · '+ERRORS.get(r.status,'Call incomplete'),
                           r.status not in (400,401,402,403,404,422,429))
         if body.get('stream') and 'application/json' not in (r.getheader('Content-Type') or '').lower():
             if report:report('connected')
             return read_stream(r,key,report)
         data=r.read(8_000_001)
-        if len(data)>8_000_000:raise Failure('响应过大，已停止接收')
+        if len(data)>8_000_000:raise Failure('Response too large, Stopped receiving')
         obj=json.loads(data.decode('utf8'))
-        if not isinstance(obj,dict):raise Failure('响应格式无效')
+        if not isinstance(obj,dict):raise Failure('Invalid response')
         return obj
     except (OSError,http.client.HTTPException,ValueError,RecursionError):
-        raise Failure('连接失败、超时或响应异常',started) from None
+        raise Failure('Connection failed, Timeout or invalid response',started) from None
     finally:
         if conn is not None:conn.close()
 
 
 
 FINISH={'interrupted','stop','length','content_filter','tool_calls','insufficient_system_resource','aborted'}
-MESSAGES={'content_filter':'云端过滤了内容','tool_calls':'云端返回了不支持的工具调用',
-          'insufficient_system_resource':'云端资源不足，生成中断','aborted':'云端中止生成',
-          'unknown':'云端响应格式异常或缺少结束原因'}
+MESSAGES={'content_filter':'Content filtered','tool_calls':'Unsupported tool call',
+          'insufficient_system_resource':'Insufficient cloud resources, Generation interrupted','aborted':'Provider stopped generation',
+          'unknown':'Invalid cloud response or missing finish reason'}
 
 
 def diagnostics(response):
@@ -176,11 +176,11 @@ def answer(response):
     try:content=response['choices'][0]['message']['content']
     except (KeyError,IndexError,TypeError):content=None
     if not isinstance(content,str) or not content.strip():
-        if end=='interrupted':raise Failure('云端响应流中断或未返回结束标志，没有可用正文')
+        if end=='interrupted':raise Failure('Stream interrupted or missing end marker, No answer')
         if end=='length':
-            raise Failure('生成达到长度限制，未返回可展示正文')
-        raise Failure('云端报告正常结束，但未返回可展示正文')
+            raise Failure('Length limit reached, No visible answer')
+        raise Failure('Provider reported normal completion, but returned no visible answer')
     try:content.encode('utf8')
-    except UnicodeError:raise Failure('云端正文编码异常') from None
-    if end=='interrupted':return content.strip(),'云端响应流中断，已保留收到的正文，内容可能不完整。未自动重发。'
-    return content.strip(),('生成达到长度限制，已保留返回的正文。' if end=='length' else '')
+    except UnicodeError:raise Failure('Invalid response encoding') from None
+    if end=='interrupted':return content.strip(),'Stream interrupted, Received text preserved, Answer may be incomplete. Not retried.'
+    return content.strip(),('Length limit reached, Response preserved.' if end=='length' else '')

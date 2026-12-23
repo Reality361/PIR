@@ -73,7 +73,7 @@ class Tests(unittest.TestCase):
         with patch.object(router,'generate',side_effect=AssertionError):
             r=self.runq('quasar4592',knowledge='first')
             self.assertFalse(r['answer'] or r['hits'])
-            self.assertIn('没有找到',r['warning'])
+            self.assertIn('No citable excerpts',r['warning'])
 
     def test_site_normalization(self):
         for url in (BASE,BASE+'/',BASE+'/chat/completions',BASE+'/chat/completions/'):
