@@ -1,4 +1,4 @@
-"""PIR 0.4.2. Local process, browser console, session-scoped API."""
+"""PIR 0.8.1. Local process, browser console, session-scoped API."""
 import argparse
 import http.server
 import json
@@ -23,6 +23,9 @@ import access
 def dispatch(store, action, data):
     if not isinstance(data,dict):
         raise ValueError('请求格式有误。')
+    if action in ('doc-preview','doc-import'):
+        import documents
+        return documents.preview(data) if action=='doc-preview' else documents.commit(store,data)
     if action == 'state':
         return dict(items=store.list(),config=store.settings(),day=today(),path=str(store.path),index=semantic.status(store),cloud=store.cloud.status())
     if action=='cloud-status':return store.cloud.status()
@@ -35,7 +38,7 @@ def dispatch(store, action, data):
         if data.get('id'):
             doc=store.get(data['id'])
             if doc['kind']!='doc':raise ValueError('请选择文档。')
-            return memories.extract(store,doc['body'],doc['project'],'文档 · '+doc['title'],data.get('model') is True,privacy=doc['privacy'])
+            return memories.extract(store,doc['body'],doc['project'],'文档 · '+doc['title'],data.get('model') is True,privacy=doc['privacy'],locations=True)
         return memories.extract(store,data.get('text'),data.get('project','个人'),'手动提取',data.get('model') is True)
     if action=='timeline':
         return memories.as_of(store,data.get('day'),data.get('project',''),data.get('query',''))
@@ -43,6 +46,28 @@ def dispatch(store, action, data):
         return store.history(data.get('id'))
     if action=='audit':
         return memories.audit(store,data.get('project',''))
+    if action in ('agent-state','agent-control','agent-preview'):
+        import automation
+        if action=='agent-state':return automation.state(store)
+        if action=='agent-control':return automation.control(store,data)
+        return automation.simulate(store,data)
+    if action=='cx-models':
+        import codex_workbench
+        return dict(models=codex_workbench.catalog())
+    if action=='cx-router':
+        import codex_ollama
+        if data.get('confirm') is True:
+            return codex_ollama.configure(store,data.get('mode'),data.get('model'))
+        return codex_ollama.settings(store)
+    if action=='cx-preview':
+        from codex_local import preview
+        return preview(store,data)
+    if action=='cx-inbox':
+        import inbox
+        return inbox.pending(store)
+    if action=='cx-discard' and data.get('confirm') is True:
+        import inbox
+        return inbox.discard(store,data.get('id'))
     if action=='grants':
         return access.grants(store)
     if action=='issue' and data.get('confirm') is True:
@@ -167,6 +192,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             result=self.server.store.cloud.send(data,emit)
             emit('final',result=result)
+        except ValueError as e:
+            if not opened and not gone:raise
+            emit('error',error=str(e))
         except Exception:
             if not opened and not gone:raise
             emit('error',error='请求处理异常，请先检查调用记录，避免重复发送。')
@@ -220,6 +248,13 @@ def main():
     p.add_argument('--benchmark',action='store_true',help='evaluate synthetic intent and retrieval cases only')
     p.add_argument('--with-vectors',action='store_true',help='include a local embedding model in benchmark')
     p.add_argument('--build-index',action='store_true')
+    p.add_argument('--router-model',action='store_true')
+    p.add_argument('--automation',action='store_true')
+    p.add_argument('--check-dialog',action='store_true')
+    p.add_argument('--check-automation',action='store_true')
+    p.add_argument('--router-test',action='store_true')
+    p.add_argument('--codex',choices=['connect','route','remove','auto','preview','dialog'])
+    p.add_argument('--check-mcp',action='store_true')
     p.add_argument('--test',action='store_true')
     p.add_argument('--check-model',action='store_true')
     p.add_argument('--use-model',metavar='NAME',help='set local answer model only')
@@ -249,9 +284,27 @@ def main():
         import model_service
         model_service.serve(ROOT,args.semantic_service)
         return
+    if args.check_dialog:
+        import unittest
+        suite=unittest.defaultTestLoader.loadTestsFromName('test_dialog')
+        ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+        print('PIR 0.8.1 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
+        raise SystemExit(not ok)
+    if args.check_automation:
+        import unittest
+        suite=unittest.defaultTestLoader.loadTestsFromName('test_auto')
+        ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+        print('PIR 0.8.1 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
+        raise SystemExit(not ok)
+    if args.check_mcp:
+        import unittest
+        suite=unittest.defaultTestLoader.loadTestsFromName('test_mcp_args')
+        ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+        print('PIR 0.8.1 | MCP OFFLINE', 'OK' if ok else 'FAILED')
+        raise SystemExit(not ok)
     if args.test:
         import unittest, test_pir, test_v2, test_v3, test_v4, test_live
-        suite=unittest.defaultTestLoader.loadTestsFromNames(['test_pir','test_v2','test_v3','test_v4','test_live'])
+        suite=unittest.defaultTestLoader.loadTestsFromNames(['test_pir','test_v2','test_v3','test_v4','test_live','test_codex','test_router_model','test_mcp_args','test_auto','test_codex_auto','test_dialog','test_documents','test_workbench','test_effort'])
         raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
         return
     if args.check_model:
@@ -265,6 +318,24 @@ def main():
         return
     os.umask(0o077)
     store=Vault(args.data.resolve()/'pir.sqlite3')
+    if args.router_model:
+        import model_service
+        return model_service.serve(ROOT,route_store=store)
+    if args.automation:
+        import automation
+        return automation.main(store)
+    if args.router_test:
+        import codex_ollama
+        return codex_ollama.benchmark(store)
+    if args.codex=='dialog':
+        import codex_dialog
+        return codex_dialog.main(store)
+    if args.codex in ('auto','preview'):
+        import codex_auto
+        return codex_auto.main(store,preview=args.codex=='preview')
+    if args.codex:
+        import codex_cli
+        return codex_cli.main(store,args.codex)
     if args.build_index:
         try:
             while True:
@@ -286,7 +357,7 @@ def main():
         return
     with server(store,args.port) as srv:
         url=f'http://127.0.0.1:{srv.server_port}/?run={srv.launch}#{srv.key}'
-        print('PIR 0.4.2 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
+        print('PIR 0.8.1 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
         if not args.no_browser:
             threading.Timer(.3,webbrowser.open,args=(url,)).start()
         try:

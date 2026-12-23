@@ -1,4 +1,20 @@
-# PIR 0.4.2 ｜ 工程设计、验证和后续计划
+# PIR 0.8.1 ｜ 工程设计、验证和后续计划
+
+## 0.8.1 快速开始
+
+从单独的解压目录运行外层 Install.cmd。重启工作台后，在知识库导入 DOCX、XLSX、PPTX、CSV 或 TSV。路由台可以选择资料优先和 Codex 订阅，云端设置支持 HTTPS 中转站。导入默认 L3。请阅读[操作示例、隐私和接口限制](WORKBENCH.md)。
+
+## 0.7.1 多行动态对话
+
+从 0.8.0、0.7.1、0.7.0 或 0.6.1 升级时请退出工作台与相关客户端，在单独解压目录运行 Install.cmd，保留原授权。运行 Check-Dialog.cmd 做本地自检。进入项目目录后运行 D:\PIR\Dialog-Codex.cmd。默认回车换行，整段粘贴后在新的一行输入 /send 再按回车，一次性提交。单独输入 /cancel 可丢弃草稿。空草稿时 /resume 恢复最近会话，/single 切到单行，/multi 恢复多行。详见 [动态对话与验收](DIALOG.md)。
+
+## 0.6.1 自动分配 Codex 任务
+
+从可信项目目录运行 D:\PIR\Preview-Codex.cmd 只看分配。使用 D:\PIR\Auto-Codex.cmd 时回车即提交新会话首条任务，可能消耗额度。已开启主动记忆时仍可附加相关资料。参见 [配置和验收](AUTO-CODEX.md)。
+
+## 0.6 主动记忆与 Agent 自动化
+
+使用 [主动记忆指南](AUTOMATION.md) 绑定可信目录。已有 0.5.2 授权可以沿用。安装后运行 Check-Automation.cmd 自检，再用 Automation.cmd 选择目录、自动附加范围和候选策略。默认关闭。启用后摘录可能自动发往 Codex 云端，候选仍须人工审核。回退到 0.6 以前或移动程序前请先用 Automation.cmd 选 2 移除钩子。
 
 ## 0.4.2 流式状态与本地排版
 

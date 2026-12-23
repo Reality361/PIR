@@ -2,19 +2,22 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PIR · 个人知识工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/katex.min.css"><link rel="stylesheet" href="/code.min.css">
 <script defer src="/markdown-it.min.js"></script><script defer src="/katex.min.js"></script><script defer src="/highlight.min.js"></script><script defer src="/render.js"></script><script defer src="/app.js"></script></head>
 <body>
-<aside><div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="#a2f1ce" stroke-width="2.2"><path d="M6 31V12L18 5l12 7v14l-12 7-6-3V16l6-4 6 4v6l-6 4"/><circle cx="6" cy="31" r="3" fill="#a2f1ce"/><circle cx="18" cy="26" r="2.8" fill="#a2f1ce"/></svg>PIR <small>0.4.2</small></div>
+<aside><div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="#a2f1ce" stroke-width="2.2"><path d="M6 31V12L18 5l12 7v14l-12 7-6-3V16l6-4 6 4v6l-6 4"/><circle cx="6" cy="31" r="3" fill="#a2f1ce"/><circle cx="18" cy="26" r="2.8" fill="#a2f1ce"/></svg>PIR <small>0.8.1</small></div>
 <div class="kicker">个人智能工作台</div>
-<nav><button data-tab="home"><i data-i="route"></i>路由台</button><button data-tab="doc"><i data-i="docs"></i>知识库<b id="dc">0</b></button><button data-tab="memory"><i data-i="memory"></i>个人记忆<b id="mc">0</b></button><button data-tab="setup"><i data-i="setup"></i>模型与数据</button></nav>
+<nav><button data-tab="home"><i data-i="route"></i>路由台</button><button data-tab="doc"><i data-i="docs"></i>知识库<b id="dc">0</b></button><button data-tab="memory"><i data-i="memory"></i>个人记忆<b id="mc">0</b></button><button data-tab="cx"><i data-i="cx"></i>Codex</button><button data-tab="setup"><i data-i="setup"></i>模型与数据</button></nav>
 <div class="asideEnd"><span class="light"></span> 本机服务 <span id="port"></span><p>仅监听 127.0.0.1</p></div></aside>
 <main>
 <header><div><div class="eyebrow" id="en"></div><h1 id="title"></h1></div><div id="scopeBox"><label for="scope">检索范围</label> <select id="scope"></select></div></header>
 <section id="home">
 <div class="box composer"><textarea id="q" rows="4" maxlength="3000" placeholder="输入问题，或用 /find、/recall、/ask、/chat 指定操作…" aria-label="输入问题"></textarea>
 <div class="row"><select id="mode" aria-label="路由模式"><option value="auto">自动路由</option><option value="find">查找原文</option><option value="recall">仅查记忆</option><option value="draft">记忆草稿</option><option value="ask">依据资料回答</option><option value="chat">普通对话 · 不查库</option></select>
-<select id="engine" aria-label="回答引擎"><option value="policy">按设置选择</option><option value="local">仅本机</option><option value="auto">自动建议</option><option value="flash">DeepSeek · Flash</option><option value="deep">DeepSeek · Pro</option></select>
+<select id="knowledge" aria-label="自动路由的资料策略" title="资料优先会先检索当前范围，找不到依据时暂停"><option value="smart">智能查资料</option><option value="first">资料优先</option><option value="classic">传统分类</option></select>
+<select id="engine" aria-label="回答引擎"><option value="policy">按设置选择</option><option value="local">仅本机</option><option value="auto">自动建议</option><option value="codex">Codex · 订阅</option><option value="flash">DeepSeek · Flash</option><option value="deep">DeepSeek · Pro</option></select>
 <select id="questionLevel" aria-label="问题隐私等级"><option value="0">L0 · 公开</option><option value="1" selected>L1 · 一般</option><option value="2">L2 · 私人</option><option value="3">L3 · 仅本机</option></select>
-<span class="push hint">Ctrl + Enter</span><button id="send" class="primary">运行 <i data-i="arrow"></i></button></div></div>
-<div class="row chips"><span>试一试</span><button data-example="记住：我喜欢先看结论，再看推导过程。">记住一条偏好</button><button data-example="/recall 我喜欢什么？">回忆我的偏好</button><button data-example="/find 双周复盘">查找示例文档</button><button id="demoMath">公式排版示例</button></div>
+<span class="push hint">Ctrl + Enter</span><button id="send" class="primary">运行 <i data-i="arrow"></i></button></div>
+<div class="row" id="webCodex" hidden><strong>Codex CLI</strong><select id="webModel" aria-label="Codex 订阅模型"><option value="">PIR 自动分档</option></select><label class="effortLabel" for="webEffort">思考强度</label><select id="webEffort" aria-label="Codex 思考强度"><option value="auto">PIR 自动</option><option value="default">模型默认</option></select><button class="link" id="webDetect">刷新模型</button><span id="webStatus" class="muted" role="status"></span></div>
+<div class="muted" id="knowledgeHint" hidden>先查当前范围的文档和记忆，没有依据时暂停。普通对话可用 /chat。</div></div>
+<div class="row chips"><span>试一试</span><button data-example="记住：我喜欢先看结论，再看推导过程。">记住一条偏好</button><button data-example="我的编程偏好是什么？">我的编程偏好</button><button data-example="/recall 我喜欢什么？">回忆我的偏好</button><button data-example="/find 双周复盘">查找示例文档</button><button id="demoMath">公式排版示例</button></div>
 <div id="results" aria-live="polite" hidden class="box"></div>
 <div class="grid">
 <div class="box"><div class="row"><h2>最近更新</h2><button class="push link" id="addDoc">＋ 添加资料</button></div><div id="recent"></div></div>
@@ -34,13 +37,57 @@
 <div id="timePane" hidden><div class="row"><label>查看当天有效的记忆 <input type="date" id="asOf"></label><button id="showTime">查看</button></div>
 <p class="muted">按生效区间回看。编辑前的旧内容可在记录内查看修订历史。</p></div>
 <div id="labOut" aria-live="polite"></div>
-</div></div><div class="row tools"><input id="filter" placeholder="筛选标题、项目或来源" aria-label="筛选记录"><select id="importLevel" class="push" aria-label="批量导入的隐私等级"><option value="0">导入 L0 · 公开</option><option value="1">导入 L1 · 一般</option><option value="2" selected>导入 L2 · 私人</option><option value="3">导入 L3 · 仅本机</option></select><button id="import">导入文档</button><button id="new" class="primary">新增</button></div><p class="muted" id="listIntro"></p><div class="box" id="list"></div></section>
+</div></div><div class="row tools"><input id="filter" placeholder="筛选标题、项目或来源" aria-label="筛选记录"><select id="importLevel" class="push" aria-label="批量导入的隐私等级"><option value="0">导入 L0 · 公开</option><option value="1">导入 L1 · 一般</option><option value="2">导入 L2 · 私人</option><option value="3" selected>导入 L3 · 仅本机</option></select><button id="import">导入文档</button><button id="new" class="primary">新增</button></div><p class="muted" id="listIntro"></p><div class="box" id="list"></div></section>
+<section id="cx" hidden>
+<div class="box cxEngine agent">
+<div class="row"><h2>动态对话</h2><span class="tag">同一会话 · 逐轮选档</span></div>
+<p class="muted">在可信项目目录用 PowerShell 运行 <b>Dialog-Codex.cmd</b>（请使用完整安装路径）。输入 <b>/preview 任务</b> 预览，<b>/status</b> 查看会话，<b>/resume</b> 恢复最近对话。默认回车换行，单独一行 <b>/send</b> 提交整段，<b>/cancel</b> 丢弃草稿。</p>
+</div>
+<div class="box cxEngine agent">
+<div class="row"><h2>主动记忆</h2><span id="agentCount" class="tag" role="status">检查目录绑定</span><button class="link push" id="agentLoad">刷新活动</button></div>
+<p class="muted">运行 Automation.cmd 绑定可信工作目录，再到 Codex 的 /hooks 审核。命中的摘录会进入 Codex，可能随请求发送到云端。输入 #no-pir 跳过本轮自动处理。</p>
+<div id="agentRows"></div>
+</div>
+<div class="box cxEngine">
+<div class="row"><h2>本机路由模型</h2><span id="cxStatus" class="tag" role="status">读取设置中</span>
+<button class="push link" id="cxDetect">检测 Ollama</button></div>
+<div class="row"><select id="cxMode" aria-label="路由策略"><option value="off">纯离线规则</option><option value="hybrid">混合路由 · 推荐</option><option value="model">小模型优先</option></select>
+<select id="cxModel" aria-label="本地路由模型"><option value="">先检测本机模型</option></select>
+<button id="cxSave" class="push">保存策略</button></div>
+<p class="muted">运行 Router-Model.cmd 启动 11439 端口。混合模式跳过明显的轻量、深入任务，其他任务交给本机模型。仅传任务正文，检索片段不参与分类。模型不可用时按离线结果继续。</p>
+</div>
+<div class="box composer">
+<textarea id="cxTask" maxlength="6000" rows="4" aria-label="Codex 任务" placeholder="输入下一项任务，预览推理档位和可用的项目资料…"></textarea>
+<div class="row"><select id="cxProject" aria-label="Codex 预览项目"></select>
+<select id="cxBudget" aria-label="摘录正文预算"><option value="240">简短 · 240 字</option><option value="480" selected>均衡 · 480 字</option><option value="960">详细 · 960 字</option></select>
+<button id="cxPlan" class="primary push">本机预览 <i data-i="arrow"></i></button></div>
+</div>
+<div class="row chips">试一试<button data-cx="/local 山海计划">本地查资料</button><button data-cx="给这个函数补上注释">轻量编辑</button><button data-cx="分析跨模块并发问题并补充回归测试">深入排查</button></div>
+<div id="cxResult" class="box" hidden aria-live="polite"></div>
+<div class="grid">
+<div class="box"><div class="row"><h2>待审核记忆</h2><button id="cxLoad" class="link push">刷新</button></div>
+<p class="muted">仅开放候选投递的授权可提交。审核保存后才参与检索。</p>
+<div id="cxPending"></div></div>
+<div class="box"><div class="row"><h2>连接本机 Codex</h2><span class="tag">Ollama 可选</span></div>
+<ol><li>运行 <b>Connect-Codex.cmd</b>，选择愿意共享的项目。</li><li>重启 Codex，输入 <b>/mcp</b> 检查授权。</li><li>用 <b>Codex.cmd</b> 手动确认，或在项目目录运行 <b>Preview-Codex.cmd</b> 预览、<b>Auto-Codex.cmd</b> 自动发送首条任务。</li></ol>
+<button class="link" id="cxGrants">查看授权与手动配置 →</button></div>
+</div>
+<p class="muted">本页仅在本机预览，无需 Codex 登录。预览排除 L3，独立于客户端授权。实际模型取决于 CLI 返回的选项。字符数只计算摘录正文，不代表 token 消耗。</p>
+</section>
 <section id="setup" hidden>
 <div class="box" id="cloudPanel">
 <div class="row"><h2>云端回答 · DeepSeek</h2><span id="cloudState" class="tag"></span><button class="push link" id="refreshCloud">刷新用量</button></div>
 <p id="cloudBudget"></p>
 <details id="cloudOptions"><summary>配置密钥、路由和预算</summary>
-<p>仅在你逐次确认后发送到 api.deepseek.com，可能收费。关闭后保留已有密钥。仅本次进程保存的密钥在工作台停止后失效。</p>
+<p>每次都会显示完整目标地址，核对后才会发送，可能收费。关闭后保留已有密钥。仅本次进程保存的密钥在工作台停止后失效。</p>
+<label>API 基址<input type="url" id="cloudBase" autocomplete="off" spellcheck="false" maxlength="320" placeholder="https://api.deepseek.com"></label>
+<div class="row"><span id="cloudTarget" class="muted"></span><button id="cloudOfficial" class="link push">恢复官方地址</button></div>
+<div id="relayOptions" hidden>
+<p class="warn">中转站会收到该站密钥和你确认的内容。请自行核对域名与计价，使用独立密钥。切换地址后需要重新输入密钥。</p>
+<div class="two"><label>Flash 模型 ID<input id="relayFlash" maxlength="120" spellcheck="false"></label><label>Pro 模型 ID<input id="relayPro" maxlength="120" spellcheck="false"></label></div>
+<label><input type="checkbox" id="relayCompat"> 兼容模式 · 使用非流式请求，省略思考强度与流式统计参数</label>
+<p class="muted">支持 HTTPS 的 Chat Completions 接口，例如 https://gateway.example.com/v1。使用 PIR 内置参考价估算，不能限制第三方实际扣费。</p>
+</div>
 <label><input type="checkbox" id="cloudEnabled"> 启用 DeepSeek</label>
 <label><input type="checkbox" id="cloudAuto"> 默认根据问题复杂度推荐模型，每次发送仍需核对</label>
 <label><input type="checkbox" id="cloudFallback"> 云端失败后尝试用本机模型回答已审核的正文</label>
@@ -55,14 +102,14 @@
 </div>
 <div class="box" id="mcpPanel">
 <div class="row"><h2>第三方客户端 · MCP</h2><button id="manage" class="push">管理授权</button></div>
-<p>默认关闭。仅为指定项目提供只读工具，授权项目的 L0 至 L2 内容（含新增）可见，L3 不可见。第三方客户端可能将返回内容发往云端，建议先建一个专用项目。</p>
+<p>默认关闭。仅允许读取指定项目，可另行开放候选投递，授权项目的 L0 至 L2 内容（含新增）可见，L3 不可见。第三方客户端可能将返回内容发往云端，建议先建一个专用项目。</p>
 <div id="manageArea" hidden>
 <div id="grants"></div>
 <div class="two"><label>客户端备注<input id="clientLabel" maxlength="60" placeholder="例如，桌面编程助手"></label>
 <label>授权项目<select id="grantProject"></select></label>
 <label>内容范围<select id="grantKind"><option value="doc">仅文档</option><option value="memory">仅有效记忆</option><option value="both">文档与有效记忆</option></select></label>
 <label>有效至（含当天）<input id="grantDate" type="date"></label></div>
-<div class="row spaced"><button class="primary" id="grantBtn">创建只读授权</button></div>
+<label class="check"><input type="checkbox" id="canOffer">允许投递记忆候选（需要记忆读取权限，审核前不生效）</label><div class="row spaced"><button class="primary" id="grantBtn">创建只读授权</button></div>
 <div id="configArea" hidden><p>配置含密钥，仅本次展示。合并到客户端的个人设置，切勿放进共享项目或发送给他人。</p>
 <select id="clientType" aria-label="客户端格式"><option value="codex">Codex · config.toml</option><option value="vscode">VS Code · mcp.json</option><option value="standard">Claude Desktop 等 · mcpServers</option></select>
 <textarea id="configText" readonly rows="8" spellcheck="false" aria-label="私密配置"></textarea>
@@ -103,6 +150,20 @@
 <details id="historyBox" hidden><summary>修订历史</summary><div id="revisions"></div></details>
 <p id="editHint" class="muted"></p><div class="row"><button class="danger" id="delete">删除</button><button class="push primary" id="save">确认保存</button></div>
 <div id="err" role="alert"></div></dialog>
-<input type="file" id="files" accept=".md,.txt,.markdown" multiple hidden><input type="file" id="backup" accept=".json" hidden>
+<dialog id="docPreview" aria-labelledby="docHeading">
+<h2 id="docHeading">导入知识库</h2>
+<p id="docStatus" role="status"></p>
+<div id="docOptions">
+<div class="docFields"><label>保存到项目<input id="docProject" maxlength="50" autocomplete="off"></label>
+<label>隐私等级<select id="docLevel"><option value="3">L3 · 仅本机</option><option value="2">L2 · 私人</option><option value="1">L1 · 一般</option><option value="0">L0 · 公开</option></select></label></div>
+<p id="docPolicy" class="muted"></p>
+<p class="muted">只保存文字副本，同项目下同名跳过。每张表独立保存。图片、批注、演讲者备注及版式不导入，请检查预览中的敏感信息。</p>
+<div class="row"><strong>选择文档和工作表</strong><button class="link push" id="docAll">全选</button><button class="link" id="docNone">清空选择</button></div>
+<div id="docWarnings" role="alert"></div><div id="docRows"></div>
+</div>
+<div id="docResult"></div>
+<div class="row docFoot"><button id="docClose">取消</button><button class="primary push" id="docCommit" disabled>确认导入</button></div>
+</dialog>
+<input type="file" id="files" accept=".docx,.xlsx,.pptx,.csv,.tsv,.md,.txt,.markdown" multiple hidden><input type="file" id="backup" accept=".json" hidden>
 <div id="toast" hidden role="status"></div>
 </body></html>

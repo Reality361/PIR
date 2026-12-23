@@ -23,7 +23,7 @@ GROUPS = tuple(row.split('|') for row in """
 英语考试|雅思|ielts
 口语|口试|speaking
 分数|成绩|考了几分|score|grade
-写代码|编程|程序设计|coding|programming
+写代码|编程|程序设计|开发环境|coding|programming
 代码仓库|源码库|repository
 数据库|database
 人工智能|artificial intelligence|ai
@@ -41,7 +41,7 @@ GROUPS = tuple(row.split('|') for row in """
 待办|下一步行动|行动项|todo|action items
 复盘|回顾总结|retrospective
 实习|internship
-偏好|喜欢|偏爱|喜爱|preference|prefer
+偏好|喜欢|偏爱|喜爱|偏好设置|preference|preferences|prefer
 常用|习惯|usually
 决定|选定|选择|决策|decision|choice
 常住地|居住地|住址|address
@@ -94,10 +94,16 @@ def search(vault,q,project,kind,cfg):
             scores[k]+=.10
         elif wanted:
             scores[k]+=.03*sum(t in txt for t in wanted)/len(wanted)
+    # Specific programming questions must not match an unrelated preference solely via "喜欢".
+    topic=bool(re.search(r'编程|写代码|开发环境|\b(?:coding|programming)\b',q,re.I)
+               and re.search(r'偏好|习惯|喜欢|常用|prefer|habit',q,re.I))
+    programming=re.compile(r'开发|编程|代码|测试|调试|操作系统|终端|编辑器|数据库|脚本|程序设计|coding|programming|python|c\+\+|javascript|typescript|java\b|rust\b|powershell|linux|windows|macos|vscode|vs code|git\b|pytest|sql|docker|golang|ruby\b|php\b',re.I)
     out=[]
     seen=Counter()
     with vault.connect() as db:
         for (key,rev,pos),_ in scores.most_common():
+            if topic and not programming.search(hits[key,rev,pos]['title']+' '+hits[key,rev,pos]['snippet']):
+                continue
             if seen[key]>=2:
                 continue
             if not db.execute("""SELECT 1 FROM pir_now WHERE id=? AND rev=? AND

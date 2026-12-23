@@ -1,12 +1,15 @@
-﻿PIR 0.4.2 ｜ Windows x64 源码便携版
+﻿PIR 0.8.1 · Windows x64
 
-本版加入云端实时状态和正文流、回退提示、Markdown / 数学 / 代码排版。默认不调整已有预算及输出上限，不自动重发。
+升级前请退出工作台和 Codex，在独立目录解压并运行外层 Install.cmd。保留 0.8.0、0.7.1、0.7.0 与 0.6.1 模型、记忆和目录绑定。运行 D:\PIR\Check-Dialog.cmd 自检。
 
-1. 关闭 Start.cmd 和第三方客户端中的 PIR MCP 进程。可以保留 Ollama。进程密钥会失效，请在本机备好密钥。
-2. 整包解压到 D:\PIR-Setup，双击 PIR-0.4.2\Install.cmd。不要手工覆盖 D:\PIR。
-3. 支持原版 0.1.2、0.2.0、0.3.0、0.4.0（含 R2）和 0.4.1。安装器备份程序和数据库，执行文件校验及 14 项核心测试。失败会撤回本次程序改动。诊断日志在解压目录 PIR-install-*.log。
-4. 看到 PIR 0.4.2 INSTALL OK 后运行 D:\PIR\Start.cmd，再重启 MCP 客户端。如使用临时密钥，请在本机重新输入。Windows 凭据管理器仍按原数据库路径读取。
-5. 点「公式排版示例」无需联网即可检查排版。需要付费验证时再试用 /deep 请在 300 字内说明归并排序的时间复杂度，审核区选择本次 16384，Pro 思考开启。核对正文中的 max_tokens 与预算后再决定是否付费发送。Flash 长文可先试 4096。
-6. 外层 Full-Test.cmd 可在解压目录运行完整 95 项离线自检。无需密钥、Ollama 或真实个人资料。回退程序请关闭工作台后运行 Rollback.cmd，保留当前数据库。
+在路由台选择 Codex · 订阅，然后独立选择模型及思考强度。默认自动。点运行只会预览，核对后可确认使用账号额度。
 
-详细行为见 PIR\CLOUD.md。旧版调用没有记录结束原因和思考计数，不能回填。请勿分享密钥和启动链接。
+文档导入、记忆候选、资料优先、Codex 订阅问答和自定义 API 地址请看 PIR 内的 WORKBENCH.md。文档导入默认仅本机 L3。中转站会接收独立密钥和确认后的输入，参考估算不代表实际扣费。
+
+逐轮分配请在 PowerShell 进入项目目录后运行 D:\PIR\Dialog-Codex.cmd。默认回车换行，粘贴完毕后另起一行输入 /send 并回车，仅提交一次。提交可能消耗额度。单独输入 /cancel 丢弃草稿，空草稿时 /single 切到单行、/multi 恢复多行。/preview 任务 仅预览，/resume 恢复最近对话，/new 开始新对话。详见 PIR 文件夹的 DIALOG.md。原入口 Auto-Codex.cmd 继续提供首轮分配和客户端原生界面。
+
+新电脑先把 PIR 文件夹放到固定位置，再双击 Start.cmd。
+接入 Windows 原生 Codex CLI 请使用 Connect-Codex.cmd，自动路由新任务使用 Codex.cmd。
+小模型路由请先安装 Ollama，再运行 Router-Model.cmd。可用 Router-Test.cmd 评测。具体操作和隐私说明见 PIR 文件夹内的 CODEX.md。
+已有 D:\PIR 时不要覆盖，请关闭 PIR 和对应的 MCP 客户端，从单独目录运行包外层的 Install.cmd。
+请勿分享个人配置、密钥、会话链接、备份和数据库。

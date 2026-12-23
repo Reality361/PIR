@@ -35,12 +35,15 @@ def issue(store,data):
         if not db.execute('SELECT 1 FROM item WHERE project=?',(project,)).fetchone():
             raise ValueError('该项目不存在，请先准备一个专用项目。')
         db.execute('INSERT INTO pir_access VALUES(?,?,?,?,?,?)',(ident,fingerprint(key),label,project,scope,expires))
+        if data.get('propose') is True:
+            if scope=='doc':raise ValueError('提交候选需要启用记忆权限。')
+            db.execute('INSERT INTO pir_offers VALUES(?)',(ident,))
     return dict(id=ident,name=name,config=config)
 
 
 def grants(store):
     with store.connect() as db:
-        return [dict(r) for r in db.execute('SELECT id,label,project,scope,expires FROM pir_access ORDER BY rowid DESC')]
+        return [dict(r) for r in db.execute('SELECT id,label,project,scope,expires,EXISTS(SELECT 1 FROM pir_offers WHERE grant_id=pir_access.id) AS propose FROM pir_access ORDER BY rowid DESC')]
 
 
 def revoke(store,key):

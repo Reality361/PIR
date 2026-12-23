@@ -1,9 +1,10 @@
-"""Text-only adapter. Fixed host and path, verified TLS, no redirects or retries."""
+"""Text-only adapter. Configurable HTTPS destination, verified TLS, no redirects or retries."""
 import http.client
 import json
 import ssl
 import time
 import keyring_win
+import endpoint
 
 HOST='api.deepseek.com'
 PATH='/chat/completions'
@@ -33,17 +34,17 @@ def payload(engine,text,fragments,limit):
                 reasoning_effort='high' if engine=='deep' else 'none',max_tokens=limit,stream=False)
 
 
-def estimate(body):
-    rate_in,rate_out=RATES[body['model']]
+def estimate(body,rate=None):
+    rate_in,rate_out=rate or RATES[body['model']]
     return (len(encode(body))+512)*rate_in+body['max_tokens']*rate_out
 
 
-def charge(body,response):
+def charge(body,response,rate=None):
     u=response.get('usage')
     if not isinstance(u,dict):return None
     a,b=u.get('prompt_tokens'),u.get('completion_tokens')
     if any(type(n)!=int or not 0<=n<=10_000_000 for n in (a,b)) or a==0:return None
-    ri,ro=RATES[body['model']]
+    ri,ro=rate or RATES[body['model']]
     return a,b,a*ri+b*ro
 
 
@@ -118,17 +119,17 @@ def read_stream(reader,key,report):
     return dict(choices=[dict(message=dict(content=text),finish_reason=finish)],usage=usage)
 
 
-def call(key,body,report=None):
-    if body.get('model') not in RATES:raise Failure('不支持的模型',False)
+def call(key,body,report=None,*,base=endpoint.OFFICIAL):
+    if base==endpoint.OFFICIAL and body.get('model') not in RATES:raise Failure('不支持的模型',False)
     keyring_win.validated(key)
     conn=None
     started=False
     try:
-        conn=http.client.HTTPSConnection(HOST,443,timeout=15,context=ssl.create_default_context())
+        conn,path=endpoint.connection(base)
         conn.connect()
         conn.sock.settimeout(150)
         started=True
-        conn.request('POST',PATH,encode(body),{'Content-Type':'application/json','Authorization':'Bearer '+key})
+        conn.request('POST',path,encode(body),{'Content-Type':'application/json','Authorization':'Bearer '+key})
         if report:report('waiting')
         r=conn.getresponse()
         if r.status!=200:

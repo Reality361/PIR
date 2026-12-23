@@ -80,8 +80,19 @@ def rule(q,explain):
         return result('draft','明确要求更新记忆，等待审核')
     if re.search(r'^(?:请问|请|帮我)?(?:什么是|什么叫|如何|为什么|怎样)|^what (?:is|are) (?!my )',s):
         return result('chat','通用问题，不查库')
+    if personal(s) and re.search(r'偏好|习惯|个人信息|开发环境|preferences?',s):
+        return result('ask','个人资料与记忆联合回答')
     if PERSON.search(s) and not re.search(r'^(?:帮我|给我|为我|请帮我|教我|告诉我如何|我想知道什么是)',s):
         return result('recall','询问个人经历或偏好')
     if explain.search(s) or re.fullmatch(r'(?:你好|您好|早上好|谢谢|谢谢你|hi|hello|hello there|hey|你是谁)[!。? ]*',s):
         return result('chat','普通对话，不查库')
     return None
+
+
+def personal(s):
+    return bool(re.search(
+        r'^(?:(?:请问|请你|请|能不能|帮我|告诉我|你知道|你还记得|总结一下|总结|梳理|回顾一下|说说|介绍一下)[,， ]*){0,4}(?:我的?|本人|以前我|上次我|之前我|平时我).{0,36}(?:偏好|习惯|喜好|首选|常用|决定|常住地|喜欢|选择|打算|专业|预算|目标|个人信息|编程环境|开发环境|工作环境|母语|常住|称呼|名字|口味)'
+        r'|\b(?:my|our)\b.{0,40}\b(?:preferences?|habits?|decisions?|goals?|favorites?|usual|setup)\b',s)
+        and not re.search(r'^(?:我想(?:用|写|学|让|开发)|我喜欢.{0,20}[,， ](?:请|帮我|能否))',s)
+        and (re.search(r'谁|哪些|什么|多少|怎样|如何|吗|哪种|哪个|怎么|[?？]|^(?:总结|请总结|梳理|回顾|说说|介绍一下|告诉我|你还记得)|\b(?:what|which|describe|summari[sz]e|tell me)\b',s)
+             or re.fullmatch(r'我的.{0,20}(偏好|习惯|喜好|目标|决定|开发环境)',s)))

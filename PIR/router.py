@@ -281,3 +281,27 @@ def run(vault,query,mode='auto',project='',*,decision=None,preview=False):
                     warn(str(e)+'，未生成回答。')
     result['ms']=round(1000*(time.perf_counter()-start),1)
     return result
+
+
+def workbench(vault,text,mode,project,preference='smart'):
+    """Keep explicit choices and historical corrections above web knowledge preferences."""
+    if preference not in ('smart','first','classic'):
+        raise ValueError('不支持的资料策略。')
+    choice=decide(text,mode,vault=vault,project=project,config=vault.settings())
+    route,reason,q=choice
+    if (mode!='auto' or preference=='classic' or text.startswith('/') or
+        route in ('draft','find','ask') or '纠错' in reason or policy.blocked(q) or
+        policy.NO_SAVE.search(policy.norm(q)) or '处理给出的原文' in reason):
+        return choice
+    s=policy.norm(q)
+    if route=='recall' or policy.personal(s):
+        return 'ask','个人问题 · 合并检索记忆和文档',q
+    if re.fullmatch(r'(?:你好|您好|早上好|谢谢|谢谢你|hi|hello|hello there|hey|你是谁)[!。? ]*',s):
+        return choice
+    if preference=='first':
+        return 'ask','资料优先 · 无依据时不猜测',q
+    if policy.CREATE.search(s) or re.match(r'^(?:翻译|改写|润色|写一|编写|translate|rewrite)',s):
+        return choice
+    if re.search(r'(?:我[们的]|之前|上次|当前|这个|本次|这份|之前的).{0,28}(?:项目|计划|进度|代号|会议|安排|申请|预算|简历|截止|偏好|习惯|约定|清单|记录|决定|作业|课程|课表|文档|表格|成绩)|(?:项目|申请|任务|本周|会议).{0,20}(?:代号|进度|状态|安排|截止|结论|计划|决定)|\b(?:my|our|previous|last)\b.{0,35}\b(?:project|budget|plan|meeting|deadline|notes|preferences?)\b',s):
+        return 'ask','项目或历史问题 · 依据资料回答',q
+    return choice

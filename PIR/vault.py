@@ -110,6 +110,19 @@ class Vault:
                 CREATE TABLE IF NOT EXISTS pir_span(id TEXT PRIMARY KEY,starts TEXT,slot TEXT,voided INTEGER);
                 CREATE TABLE IF NOT EXISTS pir_versions(id TEXT,rev INTEGER,snapshot TEXT,changed TEXT,PRIMARY KEY(id,rev));
                 CREATE TABLE IF NOT EXISTS pir_access(id TEXT PRIMARY KEY,hash TEXT UNIQUE,label TEXT,project TEXT,scope TEXT,expires TEXT);
+                CREATE TABLE IF NOT EXISTS pir_auto(path TEXT PRIMARY KEY,gid TEXT,capture INTEGER,level INTEGER,budget INTEGER,enabled INTEGER);
+                CREATE TABLE IF NOT EXISTS pir_auto_turn(path TEXT,ticket TEXT,stamp TEXT,PRIMARY KEY(path,ticket));
+                CREATE TABLE IF NOT EXISTS pir_auto_log(path TEXT,stamp TEXT,event TEXT,hits INTEGER,chars INTEGER,status TEXT);
+                CREATE TRIGGER IF NOT EXISTS pir_auto_end AFTER DELETE ON pir_access
+                    BEGIN DELETE FROM pir_auto WHERE gid=OLD.id; END;
+                CREATE TRIGGER IF NOT EXISTS pir_auto_clean AFTER DELETE ON pir_auto
+                    BEGIN DELETE FROM pir_auto_turn WHERE path=OLD.path;
+                    DELETE FROM pir_auto_log WHERE path=OLD.path; END;
+                CREATE TABLE IF NOT EXISTS pir_offers(grant_id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS pir_inbox(id TEXT PRIMARY KEY,grant_id TEXT,project TEXT,title TEXT,body TEXT,created TEXT);
+                CREATE TRIGGER IF NOT EXISTS pir_end_grant AFTER DELETE ON pir_access
+                    BEGIN DELETE FROM pir_offers WHERE grant_id=OLD.id;
+                    DELETE FROM pir_inbox WHERE grant_id=OLD.id; END;
                 CREATE TRIGGER IF NOT EXISTS pir_clear_span AFTER DELETE ON item
                     BEGIN DELETE FROM pir_span WHERE id=OLD.id; END;
                 INSERT OR IGNORE INTO pir_span SELECT id,
@@ -283,9 +296,9 @@ class Vault:
                             FROM idx JOIN item i ON i.id=idx.id LEFT JOIN pir_span s ON i.id=s.id
                             WHERE idx MATCH ? AND (i.kind='doc' OR (s.starts<=? AND s.voided=0)) AND (i.expires='' OR i.expires>=?)
                             AND (?='' OR i.project=?) AND (?='' OR i.kind=?)
-                            AND (?=0 OR NOT EXISTS (SELECT 1 FROM pir_privacy l WHERE l.id=i.id AND l.level=3))
+                            AND (?=0 OR coalesce((SELECT l.level FROM pir_privacy l WHERE l.id=i.id),2)<=?)
                             ORDER BY score, i.updated DESC, idx.offset_ LIMIT 100""",
-                              (expr,when,when,project,project,kind,kind,int(getattr(self,'external',False)))).fetchall()
+                              (expr,when,when,project,project,kind,kind,int(getattr(self,'external',False)),getattr(self,'max_privacy',2))).fetchall()
         picked = []
         seen = collections.Counter()
         for row in rows:

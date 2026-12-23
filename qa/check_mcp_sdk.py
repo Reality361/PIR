@@ -34,4 +34,17 @@ async def main():
                 access.revoke(v,grant['id'])
                 assert (await c.call_tool('pir_status',{})).isError
                 print('Search, pagination entry, cross-project rejection and live revocation passed')
+        grant=access.issue(v,dict(label='client',project='alpha',scope='both',expires='2099-12-31'))
+        cfg=json.loads(grant['config']['standard'])['mcpServers'][grant['name']]
+        async with stdio_client(StdioServerParameters(**cfg)) as (rd,wr):
+            async with ClientSession(rd,wr) as c:
+                await c.initialize()
+                await c.list_tools()
+                for tool,key in [('pir_recall','limit'),('pir_search','limit'),('pir_context','budget')]:
+                    filled=await c.call_tool(tool,{'query':'apple',key:None})
+                    default=await c.call_tool(tool,{'query':'apple'})
+                    assert not filled.isError and filled.content==default.content
+                    assert json.loads(filled.content[0].text)['hits']
+                assert not (await c.call_tool('pir_read',dict(id=k,rev=1,offset=None))).isError
+                print('MCP SDK optional fields OK')
 asyncio.run(main())

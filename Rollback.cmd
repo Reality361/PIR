@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title PIR 0.4.2 Rollback
+title PIR 0.8.1 Rollback
 if not exist "setup.py" (
     echo Please extract the entire ZIP before running Install.cmd.
     pause

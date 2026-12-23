@@ -9,14 +9,16 @@ import time
 import unicodedata
 from decimal import Decimal
 import deepseek
+import endpoint
+import hashlib
 import keyring_win
 import router
 from vault import field,today
 
 LIMITS=(512,1024,2048,4096,8192,16384)
 DEFAULT=dict(enabled=False,auto=False,fallback=True,storage='session',daily=2000000,monthly=30000000,
-             limit=2048,revision='')
-COMMAND=re.compile(r'^/(local|cloud|deep|auto)(?:\s+(.+))?$',re.S|re.I)
+             limit=2048,revision='',base=endpoint.OFFICIAL,models=deepseek.MODELS.copy(),compat=False)
+COMMAND=re.compile(r'^/(local|cloud|deep|auto|codex)(?:\s+(.+))?$',re.S|re.I)
 LOCAL_ONLY=re.compile(r'仅本地|只在本地|不要(?:上云|上传|联网|外发|发往云端|调用云端)|不(?:许|要|能|可)?(?:上云|联网|外发)|禁止外发|本地处理|离线处理|local[ -]only|do not (?:upload|send|use cloud)|no cloud|offline only',re.I)
 SECRET=re.compile(r'密码|口令|密钥|验证码|银行卡|身份证|护照号|私钥|\b(?:password|passcode|secret|api[ _-]?key|pir_grant|authorization)\s*[:=]|bearer\s+\S+|sk-[a-z0-9_-]{8,}|-----begin .{0,20}private key|(?:\d[ -]?){15,}|(?<![\w-])[a-z0-9_-]{43,}(?![\w-])',re.I)
 MASK=[
@@ -81,11 +83,17 @@ class Gateway:
         self.lock=threading.RLock()
         self.pending={}
         self.session_key=''
+        self.session_base=endpoint.OFFICIAL
+
+    def namespace(self,cfg):
+        base=endpoint.base(cfg['base'])
+        if base==endpoint.OFFICIAL:return self.v.path
+        return self.v.path.with_name(self.v.path.name+'.relay-'+hashlib.sha256(base.encode()).hexdigest()[:24])
 
     def key(self,cfg):
         if cfg['storage']=='windows':
-            return keyring_win.manage(self.v.path,'read')
-        return self.session_key
+            return keyring_win.manage(self.namespace(cfg),'read')
+        return self.session_key if self.session_base==cfg['base'] else ''
 
     def status(self):
         with self.lock,self.v.connect() as db:
@@ -100,7 +108,7 @@ class Gateway:
             old=config(db)
             if data.get('forget') is True:
                 cfg=dict(old,enabled=False,auto=False,storage='session')
-                if old['storage']=='windows':keyring_win.manage(self.v.path,'delete')
+                if old['storage']=='windows':keyring_win.manage(self.namespace(old),'delete')
                 self.session_key=''
             else:
                 cfg={k:data.get(k) for k in ('enabled','auto','fallback','storage','limit')}
@@ -110,16 +118,30 @@ class Gateway:
                     raise ValueError('云端设置无效。')
                 cfg.update(daily=cost_setting(data.get('daily')),monthly=cost_setting(data.get('monthly')))
                 new=field(data.get('key',''),256,False)
+                target=endpoint.base(data.get('base',old['base']))
+                changed=target!=old['base']
+                custom=target!=endpoint.OFFICIAL
+                aliases=data.get('models',old['models'])
+                if not isinstance(aliases,dict):raise ValueError('请检查模型 ID。')
+                cfg.update(base=target,compat=custom and data.get('compat',old['compat']) is True,
+                           models={k:endpoint.model(aliases.get(k,v)) if custom else v for k,v in deepseek.MODELS.items()})
+                if changed and (data.get('acceptTarget') is not True or not new):
+                    raise ValueError('更换 API 地址须确认目标并重新输入该站点的密钥。')
                 if new:keyring_win.validated(new)
+                if changed and new and new==self.key(old):
+                    raise ValueError('请使用新站点独立签发的密钥，不能转用旧站密钥。')
                 if not new and cfg['storage']!=old['storage']:raise ValueError('更换保存位置需要重新输入密钥。')
                 if cfg['enabled'] and not (new or self.key(old)):raise ValueError('启用前请在本机输入 DeepSeek 密钥。')
                 if new:
                     if cfg['storage']=='windows':
-                        keyring_win.manage(self.v.path,'write',new)
+                        keyring_win.manage(self.namespace(cfg),'write',new)
                         self.session_key=''
                     else:
-                        if old['storage']=='windows':keyring_win.manage(self.v.path,'delete')
+                        if old['storage']=='windows':keyring_win.manage(self.namespace(old),'delete')
                         self.session_key=new
+                        self.session_base=target
+                    if changed and old['storage']=='windows' and cfg['storage']=='windows':
+                        keyring_win.manage(self.namespace(old),'delete')
             cfg['revision']=secrets.token_hex(12)
             db.execute("INSERT OR REPLACE INTO config VALUES('pir4',?)",(json.dumps(cfg),))
             self.pending.clear()
@@ -151,7 +173,7 @@ class Gateway:
         mode=data.get('mode','auto')
         engine=data.get('engine','policy')
         privacy=data.get('privacy',1)
-        if engine not in ('policy','local','auto','flash','deep') or type(privacy)!=int or privacy not in range(4):
+        if engine not in ('policy','local','auto','flash','deep','codex') or type(privacy)!=int or privacy not in range(4):
             raise ValueError('不支持的模型或隐私级别。')
         prefix=COMMAND.fullmatch(text)
         if prefix:
@@ -168,13 +190,15 @@ class Gateway:
                     if self.key(cfg):engine='auto'
                 except (ValueError,OSError):pass
         # Explicit cloud requests default to question only. /cloud /ask explicitly permits retrieval.
-        if engine in ('flash','deep') and mode=='auto' and not router.CMD.match(text):mode='chat'
-        decision=router.decide(text,mode,vault=self.v,project=project,config=self.v.settings())
+        if prefix and engine in ('flash','deep','codex') and mode=='auto' and not router.CMD.match(text):mode='chat'
+        decision=router.workbench(self.v,text,mode,project,data.get('knowledge','smart'))
+        if engine in ('flash','deep','codex') and decision[0]=='clarify' and mode=='auto' and not router.CMD.match(text):
+            decision=('chat','已选择回答引擎，未指定资料',text)
         route,reason,q=decision
         why='手动选择'
         if engine=='auto':
             engine,why=choose(q,route)
-            if route=='clarify' and engine!='local':
+            if route=='clarify' and engine!='local' and not router.CMD.match(text) and mode=='auto':
                 # No implied authorization to access stored documents.
                 route='chat'
                 decision=(route,'通用复杂问题，不查库',q)
@@ -195,11 +219,20 @@ class Gateway:
                 refs.append(dict(id=h['id'],rev=h['rev'],project=h['project'],pos=h['pos'],level=level,
                                  snippet=mask(h['snippet']),title=h['title']))
         if route=='ask' and not refs:
-            result['warning']='没有可供外发的片段，请改用本地回答或调整查询。'
+            if result['hits']:result['warning']='命中资料均为 L3 或含受限信息，不可外发。可以改用本机处理。'
             return result
         seed=dict(refs=refs,route=route,level=privacy,engine=engine,revision=cfg['revision'])
-        result['review']=dict(draft=self.keep('draft',seed),question=mask(q),level=privacy,engine=engine,
-                limit=cfg['limit'],model=deepseek.MODELS[engine],refs=refs,excluded=len(result['hits'])-len(refs),enabled=cfg['enabled'])
+        is_codex=engine=='codex'
+        if is_codex:
+            import codex_workbench
+            seed['plan']=codex_workbench.plan(self.v,q,data.get('codexModel',''),data.get('codexEffort','auto'))
+            result['execution']['reason']=seed['plan']['why']
+        result['review']=dict(codex=is_codex,compat=cfg['compat'],target='Codex CLI · ChatGPT' if is_codex else cfg['base']+endpoint.SUFFIX,draft=self.keep('draft',seed),question=mask(q),level=privacy,engine=engine,
+                limit=cfg['limit'],model=seed['plan']['model'] if is_codex else cfg['models'][engine],
+                refs=refs,excluded=len(result['hits'])-len(refs),enabled=is_codex or cfg['enabled'])
+        if is_codex:
+            plan=seed['plan']
+            result['review']['reasoning']={k:plan[k] for k in ('supported','suggested','choice','tier','effort')}
         return result
 
     def quote(self,data):
@@ -225,6 +258,15 @@ class Gateway:
                 if blocked(part):raise ValueError('片段含敏感格式或本地限制，已阻止外发。')
                 used.append(ref)
                 parts.append(mask(part))
+            if seed['engine']=='codex':
+                import codex_workbench
+                body=codex_workbench.payload(seed['plan'],mask(text),parts,
+                                             data.get('codexEffort',seed['plan']['choice']))
+                level=max([seed['level']]+[r['level'] for r in used])
+                ticket=self.keep('send',dict(body=body,refs=used,revision=cfg['revision'],level=level,
+                                             draft=data['draft'],codex=True))
+                return dict(ticket=ticket,body=body,level=level,allowed=True,ready=True,codex=True,
+                            target='Codex CLI · ChatGPT')
             limit=data.get('limit',cfg['limit'])
             if type(limit)!=int or limit not in LIMITS+(32768,):raise ValueError('本次输出上限无效。')
             body=deepseek.payload(seed['engine'],mask(text),parts,limit)
@@ -234,15 +276,20 @@ class Gateway:
             body['reasoning_effort']=effort
             if data.get('live') is True:
                 body.update(stream=True,stream_options=dict(include_usage=True))
-            amount=deepseek.estimate(body)
+            rate=deepseek.RATES[body['model']]
+            body['model']=cfg['models'][seed['engine']]
+            if cfg['compat']:
+                for k in ('reasoning_effort','stream_options'):body.pop(k,None)
+                body['stream']=False
+            amount=deepseek.estimate(body,rate)
             spent=totals(db,today())
             allowed=within(cfg,spent,amount)
         try:ready=cfg['enabled'] and bool(self.key(cfg))
         except (ValueError,OSError):ready=False
         level=max([seed['level']]+[r['level'] for r in used])
-        ticket=self.keep('send',dict(body=body,refs=used,amount=amount,revision=cfg['revision'],level=level,
+        ticket=self.keep('send',dict(body=body,refs=used,amount=amount,rate=rate,revision=cfg['revision'],level=level,
                                      draft=data['draft']))
-        return dict(ticket=ticket,body=body,amount=amount,level=level,allowed=allowed,ready=ready,
+        return dict(ticket=ticket,body=body,amount=amount,target=cfg['base']+endpoint.SUFFIX,custom=cfg['base']!=endpoint.OFFICIAL,level=level,allowed=allowed,ready=ready,
                     remaining=min(cfg['daily']-spent['day'],cfg['monthly']-spent['month']))
 
     def reserve(self,data):
@@ -251,9 +298,13 @@ class Gateway:
             # At most one paid call for all previews of this draft.
             self.take(job['draft'],'draft',True)
             cfg=config(db)
-            if not cfg['enabled'] or cfg['revision']!=job['revision']:raise ValueError('云端未开启或配置已变更。')
+            if (not job.get('codex') and not cfg['enabled']) or cfg['revision']!=job['revision']:raise ValueError('云端未开启或配置已变更。')
             if job['level']==2 and data.get('private') is not True:raise ValueError('请单独确认私人片段。')
             if any(level_of(db,r)!=r['level'] for r in job['refs']):raise ValueError('内容已变更或过期，未发送。')
+            if job.get('codex'):
+                key=self.key(cfg)
+                if key and key in job['body']['input']:raise ValueError('检测到密钥，已阻止发送。')
+                return None,job,None,cfg
             date=today()
             if not within(cfg,totals(db,date),job['amount']):raise ValueError('超过日预算或月预算，未发送。')
             key=self.key(cfg)
@@ -264,13 +315,22 @@ class Gateway:
                                        job['body']['model'],job['amount'],'预留中'))
             ident=cursor.lastrowid
             db.execute('INSERT INTO pir_cloud_detail(id,cap,effort) VALUES (?,?,?)',
-                       (ident,job['body']['max_tokens'],job['body']['reasoning_effort']))
+                       (ident,job['body']['max_tokens'],job['body'].get('reasoning_effort','none')))
             return ident,job,key,cfg
 
     def send(self,data,report=None):
         if data.get('confirm') is not True:raise ValueError('需要明确确认云端调用。')
         ident,job,key,cfg=self.reserve(data)
         body=job['body']
+        if job.get('codex'):
+            import codex_workbench
+            result=codex_workbench.invoke(body,report)
+            result['effort']=body['effort']
+            if job['refs']:
+                refs=re.findall(r'\[(\d+)\]',result['answer'])
+                if not refs or not set(refs)<={str(i+1) for i in range(len(job['refs']))}:
+                    result['warning']='引用缺失或编号越界，请核对片段。'
+            return result
         start=time.monotonic()
         usage=None
         status='用量未知'
@@ -278,12 +338,13 @@ class Gateway:
         warning=''
         answer=''
         try:
+            kwargs={} if cfg['base']==endpoint.OFFICIAL else dict(base=cfg['base'])
             if report:
                 report('connecting',model=body['model'])
-                response=deepseek.call(key,body,report)
+                response=deepseek.call(key,body,report,**kwargs)
             else:
-                response=deepseek.call(key,body)
-            usage=deepseek.charge(body,response)
+                response=deepseek.call(key,body,**kwargs)
+            usage=deepseek.charge(body,response,job['rate'])
             end,thinking=deepseek.diagnostics(response)
             answer,warning=deepseek.answer(response)
             answer=answer.replace(key,'[密钥]')
@@ -331,5 +392,5 @@ class Gateway:
                 local_ms=round((time.monotonic()-local_start)*1000)
             else:warning+=' 未设置本机模型或文本超出本地上下文。'
         return dict(answer=answer,model=model,warning=warning,amount=billed,input=a,output=b,ms=elapsed,
-                    local_ms=local_ms,cap=body['max_tokens'],effort=body['reasoning_effort'],ended=end,reasoning=thinking,
+                    local_ms=local_ms,cap=body['max_tokens'],effort=body.get('reasoning_effort','none'),ended=end,reasoning=thinking,
                     cloud_model=body['model'],status=status,fallback=fallback,used=len(job['refs']))

@@ -15,14 +15,15 @@ def yes(prompt):
     return input(prompt+' [y/N] ').strip().lower()=='y'
 
 
-def serve(root,setup=False):
+def serve(root,setup=False,route_store=None):
+    import codex_ollama
     exe=pathlib.Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'Ollama'/'ollama.exe'
     cmd=str(exe) if exe.is_file() else shutil.which('ollama')
     if not cmd:
         raise SystemExit('Please install Ollama from https://ollama.com/download/windows and retry.')
     with socket.socket() as sock:
         if sock.connect_ex(('127.0.0.1',router.PORT))==0:
-            raise SystemExit('请在旧 Model.cmd 或 Semantic.cmd 窗口按 Ctrl+C 后再启动。端口 11439 正在使用。')
+            raise SystemExit('11439 已被占用。若已运行 PIR 模型服务，请直接在工作台 Codex 页面选择模型。若要切换，请先在原模型窗口按 Ctrl+C。')
     folder=root/'models'
     temp=root/'temp'
     for path in (folder,temp):
@@ -30,7 +31,7 @@ def serve(root,setup=False):
     env=dict(os.environ,OLLAMA_HOST=f'127.0.0.1:{router.PORT}', OLLAMA_MODELS=str(folder),
              OLLAMA_NO_CLOUD='1',OLLAMA_DEBUG='0',OLLAMA_NOPRUNE='1',TEMP=str(temp),TMP=str(temp),
              OLLAMA_NUM_PARALLEL='1')
-    if setup:
+    if setup or route_store is not None:
         with socket.socket() as sock:
             sock.settimeout(.5)
             if sock.connect_ex(('127.0.0.1',7897))==0 and yes('本次使用你的 127.0.0.1:7897 代理下载，模型清单直连？'):
@@ -48,15 +49,27 @@ def serve(root,setup=False):
                 time.sleep(1)
         else:
             raise SystemExit('Ollama startup timed out.')
-        target=semantic.RECOMMENDED if setup else DEFAULT
-        if target not in names and (setup or not names):
+        target=codex_ollama.DEFAULT if route_store is not None else semantic.RECOMMENDED if setup else DEFAULT
+        if target not in names and (setup or route_store is not None or not names):
             print('下载由 Ollama 完成，仅保存到上面的模型目录。跳过仍可使用已有模型。')
-            if yes('从 Ollama 下载 '+target+('（约 639 MB）' if setup else '')+'？'):
+            if yes('从 Ollama 下载 '+target+('（约 639 MB）' if setup else '（约 1.4 GB）' if route_store is not None else '')+'？'):
                 code=subprocess.run([cmd,'pull',target],env=env).returncode
                 if code:
                     print('下载未完成，保留已有模型。稍后可关闭本窗口再运行同一脚本重试。')
                 names=router.models()
         print('Local models:',', '.join(names) or '(none)')
+        if route_store is not None:
+            cfg=codex_ollama.settings(route_store)
+            if cfg['mode']!='off' and cfg['model'] in names:
+                print('当前 Codex 路由',cfg['model'],codex_ollama.MODES[cfg['mode']])
+            elif target in names and yes('允许本机 '+target+' 判断 Codex 任务难度，保存混合路由设置？'):
+                try:
+                    print('正在用虚构任务验证模型，首次加载可能需要一些时间…',flush=True)
+                    codex_ollama.configure(route_store,'hybrid',target)
+                    print('混合路由已启用。用 Codex.cmd 运行，或打开 Router-Test.cmd 做本地对照。')
+                except router.ModelError as e:
+                    print('未更改配置。',e)
+            print('可在工作台的 Codex 页修改策略或选用其他本地模型。')
         if setup and target in names:
             try:
                 checked=semantic.validated(target)

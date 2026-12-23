@@ -114,3 +114,47 @@ summary{font-size:14px;color:var(--green);cursor:pointer}
 .cloudReview>details{font-size:13px;color:var(--dim);margin-bottom:14px}
 .cloudReview>details summary{cursor:pointer}
 .prose .katex-display>.katex{min-width:max-content}
+#cxResult{margin-bottom:20px}
+#cx ol{padding-left:20px;font-size:14px;line-height:1.8}
+#cx li+li{margin-top:10px}
+.cxHit{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;overflow-wrap:anywhere}
+.cxHit h3{font-size:16px;margin:6px 0}
+.cxHit p{white-space:pre-wrap;margin:6px 0 12px}
+#cxProject{max-width:min(100%,300px)}
+@media(max-width:740px){nav{flex-wrap:wrap}nav button{flex:1 0 auto;width:auto;gap:0;padding:8px 4px}}
+.cxEngine{margin-bottom:20px}
+.cxEngine .row+.row{margin-top:14px}
+.cxEngine p{margin-bottom:0}
+#cxStatus{overflow-wrap:anywhere;white-space:normal}
+.agent .agentPath{font-family:monospace;overflow-wrap:anywhere;margin:6px 0 12px}
+.agentTry input{flex:1;min-width:min(100%,195px)}
+.agentTry,.agent .row{flex-wrap:wrap}
+.agentPreview:not(:empty){margin-top:12px;padding:14px;background:#f3f8f5;border-radius:10px}
+.agentPreview p{white-space:pre-wrap;overflow-wrap:anywhere}
+.agent details{margin-top:12px;font-size:13px}
+.agent summary{cursor:pointer;color:#12604e}
+
+#docPreview{width:min(720px,95vw);overflow-wrap:anywhere}
+#docPreview h2{margin:0}
+#docStatus{color:#116650;font-weight:600}
+.docFields{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+.docFields label{min-width:0}
+#docPreview .docRow{padding:12px 4px;border-top:1px solid var(--line)}
+#docPreview .docRow label{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}
+#docPreview .docRow input{width:17px;height:17px;flex-shrink:0;margin:0;accent-color:#116650}
+.docRow details{margin:6px 0 0 27px}
+.docRow summary{color:#397263;font-size:13px;cursor:pointer}
+.docRow pre{white-space:pre-wrap;overflow:auto;max-height:30vh;background:#f4f8f6;padding:12px;border-radius:8px;font:14px/1.75 system-ui}
+#docWarnings{font-size:13px;max-height:15vh;overflow:auto}
+#docWarnings div{padding:4px 0}
+#docRows{max-height:35vh;overflow:auto}
+#docResult select{margin-bottom:12px}
+.docFoot{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#webCodex,#knowledgeHint{margin-top:12px;font-size:13px}
+#webModel{max-width:100%}
+#cloudTarget,#cloudState,.cloudReview h2,.cloudReview p,#webStatus{overflow-wrap:anywhere}
+#relayOptions{padding:4px 16px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:#f9fbfa}
+
+#webCodex .effortLabel{color:#405c55;font-size:13px}
+#webEffort{min-width:120px}
+#webCodex #webStatus{font-size:12px}

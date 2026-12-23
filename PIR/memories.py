@@ -66,7 +66,7 @@ def category(text):
     return '事实'
 
 
-def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2):
+def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2,locations=False):
     """Candidates never touch the database. Model may select whole source lines only."""
     text=field(text,500000)
     project=field(project,50)
@@ -75,14 +75,34 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2)
         return dict(candidates=[],warning='发现不保存或不提取要求，已跳过。')
     parts=[]
     seen=set()
-    for line in re.split(r'\n+|(?<=[。！？!?；;])|(?<=\.)(?=\s)',text):
-        line=re.sub(r'^\s*(?:[-*•]+|\d+[、.)])\s*','',line).strip()
-        if not 3<=len(line)<=320 or QUESTION.search(line) or SENSITIVE.search(line):
-            continue
-        key=normalize(line)
-        if key and key not in seen:
-            seen.add(key)
-            parts.append(line)
+    refs=[]
+    def passages():
+        if not locations:
+            yield text,''
+            return
+        for line in text.splitlines():
+            mark=re.match(r'^【(段落 \d+|表 \d+ · 第 \d+ 行|幻灯片 \d+|第 \d+ 行)】',line)
+            if not mark:
+                yield line,''
+                continue
+            if SENSITIVE.search(line):
+                continue
+            ref=mark[1]
+            content=line[mark.end():]
+            cells=content.split(' | ') if ref.startswith(('第','表')) else [content]
+            for val in cells:
+                cell=re.match(r'^([A-Z]{1,3}\d+)=',val) if ref.startswith('第') else None
+                yield (val[cell.end():],cell[1]) if cell else (val,ref)
+    for piece,ref in passages():
+        for line in re.split(r'\n+|(?<=[。！？!?；;])|(?<=\.)(?=\s)',piece):
+            line=re.sub(r'^\s*(?:[-*•]+|\d+[、.)])\s*','',line).strip()
+            if not 3<=len(line)<=320 or QUESTION.search(line) or SENSITIVE.search(line):
+                continue
+            key=normalize(line)
+            if key and key not in seen:
+                seen.add(key)
+                parts.append(line)
+                refs.append(ref)
     chosen={i for i,line in enumerate(parts) if CUE.search(line)}
     warning=''
     if model and parts:
@@ -109,7 +129,7 @@ def extract(v,text,project='个人',source='粘贴文本',model=False,privacy=2)
     for i in sorted(chosen)[:50]:
         body=parts[i]
         results.append(dict(kind='memory',title=body[:40],body=body,category=category(body),
-                            slot=slot(body),privacy=max(privacy,2),starts=today(),expires='',source=source,project=project))
+                            slot=slot(body),privacy=max(privacy,2),starts=today(),expires='',source=(source+' · '+refs[i])[:250] if refs[i] else source,project=project))
     if len(chosen)>50:warning+=' 本次只展示前 50 条，可分段处理。'
     return dict(candidates=results,warning=warning)
 
@@ -170,6 +190,10 @@ def commit(v,x,resolution='',expected=None):
     """Bind a user's decision to exactly the revisions shown at review."""
     d=validate(x)
     with v.connect(True) as db:
+        if x.get('proposal'):
+            if d['kind']!='memory' or x.get('id') or not db.execute(
+                'SELECT 1 FROM pir_inbox WHERE id=? AND project=?',(field(x['proposal'],32),d['project'])).fetchone():
+                raise ValueError('候选已失效，或所属项目有变。请刷新后再试。')
         hits=review(db,x)
         if hits:
             current=sorted([[h['id'],h['rev']] for h in hits])
@@ -195,7 +219,10 @@ def commit(v,x,resolution='',expected=None):
             while db.execute("SELECT 1 FROM item WHERE project=? AND kind='memory' AND title=?",(d['project'],x['title'])).fetchone():
                 n+=1
                 x=dict(x,title=base[:125]+' · '+str(n))
-        return {'id':v.put(db,x)}
+        result={'id':v.put(db,x)}
+        if x.get('proposal'):
+            db.execute('DELETE FROM pir_inbox WHERE id=?',(x['proposal'],))
+        return result
 
 
 def as_of(v,when,project,q=''):
