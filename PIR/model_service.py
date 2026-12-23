@@ -23,7 +23,15 @@ def serve(root,setup=False,route_store=None):
         raise SystemExit('Please install Ollama from https://ollama.com/download/windows and retry.')
     with socket.socket() as sock:
         if sock.connect_ex(('127.0.0.1',router.PORT))==0:
-            raise SystemExit('11439 已被占用。若已运行 PIR 模型服务，请直接在工作台 Codex 页面选择模型。若要切换，请先在原模型窗口按 Ctrl+C。')
+            try:
+                existing=router.models()
+            except router.ModelError:
+                raise SystemExit('端口 11439 已占用，无法确认兼容服务。未启动或停止任何进程。') from None
+            print('11439 已有兼容服务，无需重复启动。未修改现有服务或下载模型。')
+            print('请在「模型与数据 → 本机模型」检测并选择。现有模型',', '.join(existing) or '（空）')
+            if (setup and semantic.RECOMMENDED not in existing) or (route_store is not None and codex_ollama.DEFAULT not in existing):
+                print('若需下载推荐模型，先在原服务窗口按 Ctrl+C，再运行本脚本。')
+            return
     folder=root/'models'
     temp=root/'temp'
     for path in (folder,temp):
@@ -69,7 +77,7 @@ def serve(root,setup=False,route_store=None):
                     print('混合路由已启用。用 Codex.cmd 运行，或打开 Router-Test.cmd 做本地对照。')
                 except router.ModelError as e:
                     print('未更改配置。',e)
-            print('可在工作台的 Codex 页修改策略或选用其他本地模型。')
+            print('在「模型与数据 → 本机模型」统一配置分档策略、回答及向量模型。')
         if setup and target in names:
             try:
                 checked=semantic.validated(target)

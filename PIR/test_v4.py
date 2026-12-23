@@ -28,6 +28,7 @@ class GatewayTests(unittest.TestCase):
         return app.dispatch(self.v,'cloud-configure',{**data,**opts})
 
     def review(self,query='/cloud 示例',**opts):
+        opts.setdefault('privacy',1)
         return self.g.run(dict(query=query,**opts))['review']
 
     def quote(self,r=None,**opts):

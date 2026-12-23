@@ -112,6 +112,12 @@ def configure(vault, cfg):
         verify(answer)
     if cfg.get('router'):
         raise ValueError('0.2 已取消聊天模型自动分类，请刷新页面后再设置。')
+    # Backwards-compatible web API. Keep an explicitly linked difficulty model in sync.
+    import codex_ollama
+    link=codex_ollama.settings(vault)
+    if link.get('follow') and answer!=link['model']:
+        if not answer:raise ValueError('请先取消 Codex 跟随或切换为纯离线规则。')
+        codex_ollama.validate_model(answer)
     return vault.settings(dict(answer=answer,**semantic.validated(cfg.get('embed',''))))
 
 

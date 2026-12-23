@@ -114,11 +114,19 @@ def canonical(work):
     if p==Path.home().resolve() or p==Path(p.anchor):raise ValueError('请指定单独的项目目录。')
     return str(p)
 
-def bind(db,work,gid,capture=False,level=1,budget=480):
+def binding_default(db,path):
+    old=db.execute('SELECT level FROM pir_auto WHERE path=?',(str(path),)).fetchone()
+    if old:return old[0]
+    from workbench_settings import levels
+    return levels(db)['agent']
+
+
+def bind(db,work,gid,capture=False,level=None,budget=480):
     path=canonical(work)
     grant=credentials(db).get(gid)
     if not grant or (capture and not grant['propose']):raise ValueError('授权缺失、只读或已失效。')
-    if level not in (0,1,2) or budget not in LIMITS:raise ValueError('请检查隐私和字数限制。')
+    if level is None:level=binding_default(db,path)
+    if type(level) is not int or level not in (0,1,2) or budget not in LIMITS:raise ValueError('请检查隐私和字数限制。')
     db.execute('DELETE FROM pir_auto WHERE path=?',(path,))
     db.execute('INSERT INTO pir_auto VALUES(?,?,?,?,?,1)',(path,gid,int(capture),level,budget))
 
@@ -187,6 +195,16 @@ def control(store,d):
     with store.connect(True) as db:
         if d.get('confirm') is not True:raise ValueError('需要确认。')
         if op=='remove':db.execute('DELETE FROM pir_auto WHERE path=?',(path,))
+        elif op=='level':
+            new=d.get('level')
+            if type(new) is not int or new not in (0,1,2):raise ValueError('主动记忆上限只允许 L0、L1 或 L2。')
+            row=db.execute('SELECT gid,level FROM pir_auto WHERE path=?',(path,)).fetchone()
+            if not row or row['gid']!=d.get('gid') or row['level']!=d.get('previous'):
+                raise ValueError('目录绑定已变化，请刷新。')
+            if new>row['level'] and (d.get('allowMore') is not True or row['gid'] not in credentials(db)):
+                raise ValueError('请确认扩大自动附加范围，并检查授权是否有效。')
+            db.execute('UPDATE pir_auto SET level=? WHERE path=?',(new,path))
+            db.execute('DELETE FROM pir_auto_turn WHERE path=?',(path,))
         elif op in ('pause','resume'):
             db.execute('UPDATE pir_auto SET enabled=? WHERE path=?',(int(op=='resume'),path))
             db.execute('DELETE FROM pir_auto_turn WHERE path=?',(path,))
@@ -282,7 +300,8 @@ def wizard(store):
     path=canonical(input('可信代码目录绝对路径（例如 D:\\Dev\\PIR-Test，需先建好）\n> ').strip().strip('"'))
     print('仅精确匹配目录。命中时摘录随任务进入 Codex，可能发送到云端，之后无需逐轮确认。')
     print('仅限制自动附加。MCP 工具仍按原授权工作。用户级钩子接收每个目录的事件，未绑定目录不检索、不记日志。')
-    level=int(input('最高隐私等级 0 / 1 / 2（默认 1，个人记忆常为 2，L3 始终排除） ') or '1')
+    with store.connect() as db:default=binding_default(db,path)
+    level=int(input(f'自动附加上限 0 / 1 / 2（回车选 L{default}，L2 可包含私人记忆，L3 始终排除） ') or str(default))
     budget=int(input('每轮字符上限 320 / 480 / 800（默认 480） ') or '480')
     capture=bool(g['propose'] and input('从你的偏好和助手最终进度摘录短句到本地待审区？[y/N] ').lower()=='y')
     print(path,'→',pick,'· L'+str(level),'·',budget,'字 ·', '召回和候选' if capture else '仅召回')

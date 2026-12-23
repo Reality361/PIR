@@ -123,6 +123,32 @@ class Tests(unittest.TestCase):
         self.assertFalse(inbox.pending(self.v))
         with self.v.connect(True) as db:db.execute('DELETE FROM pir_offers')
         self.assertRaises(ValueError,self.bind)
+    def test_new_limits(self):
+        with self.v.connect() as db:
+            self.assertEqual(a.binding_default(db,self.work),1)
+            self.assertEqual(a.binding_default(db,self.base/'new'),2)
+        old=app.dispatch(self.v,'state',{})['defaults']
+        app.dispatch(self.v,'privacy-defaults',dict(previous=old,values=dict(agent=0),confirm=True))
+        with self.v.connect() as db:
+            self.assertEqual(a.binding_default(db,self.work),1)
+            self.assertEqual(a.binding_default(db,self.base/'new'),0)
+
+    def test_change_limits(self):
+        self.save('木星计划','私人材料甲',2,kind='doc')
+        self.save('木星计划详情','机密材料乙',3,kind='doc')
+        event=dict(op='level',gid=self.gid,path=str(self.work),confirm=True,previous=1,level=2)
+        self.assertRaises(ValueError,a.control,self.v,event)
+        self.assertRaises(ValueError,a.control,self.v,dict(event,allowMore=True,gid='stale'))
+        self.assertRaises(ValueError,a.control,self.v,dict(event,allowMore=True,level=3))
+        row,=a.control(self.v,dict(event,allowMore=True))
+        self.assertEqual((row['level'],row['budget'],row['capture']),(2,480,1))
+        text=str(self.run_event('参考木星计划文档'))
+        self.assertIn('私人材料甲',text)
+        self.assertNotIn('机密材料乙',text)
+        self.assertRaises(ValueError,a.control,self.v,dict(event,allowMore=True))
+        a.control(self.v,dict(event,previous=2,level=0))
+        self.assertFalse(self.run_event('参考木星计划文档',turn_id='2'))
+
     def test_control(self):
         def act(op):
             return app.dispatch(self.v,'agent-control',dict(path=str(self.work),op=op,confirm=True))

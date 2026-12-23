@@ -12,12 +12,13 @@ import deepseek
 import endpoint
 import hashlib
 import keyring_win
+import answer_log
 import router
 from vault import field,today
 
 LIMITS=(512,1024,2048,4096,8192,16384)
 DEFAULT=dict(enabled=False,auto=False,fallback=True,storage='session',daily=2000000,monthly=30000000,
-             limit=2048,revision='',base=endpoint.OFFICIAL,models=deepseek.MODELS.copy(),compat=False)
+             limit=2048,revision='',base=endpoint.OFFICIAL,approved_http='',models=deepseek.MODELS.copy(),compat=False)
 COMMAND=re.compile(r'^/(local|cloud|deep|auto|codex)(?:\s+(.+))?$',re.S|re.I)
 LOCAL_ONLY=re.compile(r'仅本地|只在本地|不要(?:上云|上传|联网|外发|发往云端|调用云端)|不(?:许|要|能|可)?(?:上云|联网|外发)|禁止外发|本地处理|离线处理|local[ -]only|do not (?:upload|send|use cloud)|no cloud|offline only',re.I)
 SECRET=re.compile(r'密码|口令|密钥|验证码|银行卡|身份证|护照号|私钥|\b(?:password|passcode|secret|api[ _-]?key|pir_grant|authorization)\s*[:=]|bearer\s+\S+|sk-[a-z0-9_-]{8,}|-----begin .{0,20}private key|(?:\d[ -]?){15,}|(?<![\w-])[a-z0-9_-]{43,}(?![\w-])',re.I)
@@ -107,7 +108,7 @@ class Gateway:
         with self.lock,self.v.connect(True) as db:
             old=config(db)
             if data.get('forget') is True:
-                cfg=dict(old,enabled=False,auto=False,storage='session')
+                cfg=dict(old,enabled=False,auto=False,storage='session',approved_http='')
                 if old['storage']=='windows':keyring_win.manage(self.namespace(old),'delete')
                 self.session_key=''
             else:
@@ -119,6 +120,12 @@ class Gateway:
                 cfg.update(daily=cost_setting(data.get('daily')),monthly=cost_setting(data.get('monthly')))
                 new=field(data.get('key',''),256,False)
                 target=endpoint.base(data.get('base',old['base']))
+                if target.startswith('http://') and cfg['enabled']:
+                    if data.get('acceptHttp') is not True:
+                        raise ValueError('启用前请勾选允许局域网 HTTP 明文传输。')
+                    cfg['approved_http']=target
+                else:
+                    cfg['approved_http']=''
                 changed=target!=old['base']
                 custom=target!=endpoint.OFFICIAL
                 aliases=data.get('models',old['models'])
@@ -172,7 +179,11 @@ class Gateway:
         project=field(data.get('project',''),50,False)
         mode=data.get('mode','auto')
         engine=data.get('engine','policy')
-        privacy=data.get('privacy',1)
+        if 'privacy' in data:
+            privacy=data['privacy']
+        else:
+            from workbench_settings import privacy as default_levels
+            privacy=default_levels(self.v)['question']
         if engine not in ('policy','local','auto','flash','deep','codex') or type(privacy)!=int or privacy not in range(4):
             raise ValueError('不支持的模型或隐私级别。')
         prefix=COMMAND.fullmatch(text)
@@ -210,7 +221,12 @@ class Gateway:
         result['privacy']=privacy
         if local and why=='手动选择':result['execution']['reason']='本地优先或指定本机'
         for candidate in result['candidates']:candidate['privacy']=max(2,privacy)
-        if local:return result
+        epoch=data.get('historyEpoch')
+        if not isinstance(epoch,str) or len(epoch)>32:epoch=None
+        if epoch is not None and answer_log.no_save(q):epoch=None
+        if local:
+            answer_log.capture(self,result,epoch,q,project,route,engine,privacy,result['hits'][:result['used']])
+            return result
         refs=[]
         with self.v.connect() as db:
             for h in result['hits']:
@@ -221,7 +237,7 @@ class Gateway:
         if route=='ask' and not refs:
             if result['hits']:result['warning']='命中资料均为 L3 或含受限信息，不可外发。可以改用本机处理。'
             return result
-        seed=dict(refs=refs,route=route,level=privacy,engine=engine,revision=cfg['revision'])
+        seed=dict(epoch=epoch,project=project,refs=refs,route=route,level=privacy,engine=engine,revision=cfg['revision'])
         is_codex=engine=='codex'
         if is_codex:
             import codex_workbench
@@ -242,6 +258,7 @@ class Gateway:
         selected=data.get('selected',[])
         if not isinstance(selected,list) or len(selected)>5:raise ValueError('片段无效。')
         if seed['route']=='ask' and not selected:raise ValueError('依据资料回答须至少勾选一个片段。')
+        log=dict(epoch=seed['epoch'],q=mask(text),project=seed['project'],route=seed['route'],engine=seed['engine'])
         used=[]
         parts=[]
         indices=set()
@@ -263,7 +280,7 @@ class Gateway:
                 body=codex_workbench.payload(seed['plan'],mask(text),parts,
                                              data.get('codexEffort',seed['plan']['choice']))
                 level=max([seed['level']]+[r['level'] for r in used])
-                ticket=self.keep('send',dict(body=body,refs=used,revision=cfg['revision'],level=level,
+                ticket=self.keep('send',dict(log=log,body=body,refs=used,revision=cfg['revision'],level=level,
                                              draft=data['draft'],codex=True))
                 return dict(ticket=ticket,body=body,level=level,allowed=True,ready=True,codex=True,
                             target='Codex CLI · ChatGPT')
@@ -287,9 +304,9 @@ class Gateway:
         try:ready=cfg['enabled'] and bool(self.key(cfg))
         except (ValueError,OSError):ready=False
         level=max([seed['level']]+[r['level'] for r in used])
-        ticket=self.keep('send',dict(body=body,refs=used,amount=amount,rate=rate,revision=cfg['revision'],level=level,
+        ticket=self.keep('send',dict(log=log,body=body,refs=used,amount=amount,rate=rate,revision=cfg['revision'],level=level,
                                      draft=data['draft']))
-        return dict(ticket=ticket,body=body,amount=amount,target=cfg['base']+endpoint.SUFFIX,custom=cfg['base']!=endpoint.OFFICIAL,level=level,allowed=allowed,ready=ready,
+        return dict(ticket=ticket,body=body,amount=amount,plain_http=cfg['base'].startswith('http://'),target=cfg['base']+endpoint.SUFFIX,custom=cfg['base']!=endpoint.OFFICIAL,level=level,allowed=allowed,ready=ready,
                     remaining=min(cfg['daily']-spent['day'],cfg['monthly']-spent['month']))
 
     def reserve(self,data):
@@ -305,6 +322,8 @@ class Gateway:
                 key=self.key(cfg)
                 if key and key in job['body']['input']:raise ValueError('检测到密钥，已阻止发送。')
                 return None,job,None,cfg
+            if cfg['base'].startswith('http://') and (cfg['approved_http']!=cfg['base'] or data.get('acceptHttp') is not True):
+                raise ValueError('未确认向此地址明文发送，已拦截。')
             date=today()
             if not within(cfg,totals(db,date),job['amount']):raise ValueError('超过日预算或月预算，未发送。')
             key=self.key(cfg)
@@ -321,6 +340,11 @@ class Gateway:
     def send(self,data,report=None):
         if data.get('confirm') is not True:raise ValueError('需要明确确认云端调用。')
         ident,job,key,cfg=self.reserve(data)
+        result=self.execute(ident,job,key,cfg,report)
+        answer_log.capture(self,result,**job['log'],level=job['level'],refs=job['refs'])
+        return result
+
+    def execute(self,ident,job,key,cfg,report):
         body=job['body']
         if job.get('codex'):
             import codex_workbench
@@ -339,6 +363,8 @@ class Gateway:
         answer=''
         try:
             kwargs={} if cfg['base']==endpoint.OFFICIAL else dict(base=cfg['base'])
+            if cfg['base'].startswith('http://'):
+                kwargs['allow_http']=cfg['approved_http']==cfg['base']
             if report:
                 report('connecting',model=body['model'])
                 response=deepseek.call(key,body,report,**kwargs)

@@ -2,20 +2,23 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PIR · 个人知识工作台</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/katex.min.css"><link rel="stylesheet" href="/code.min.css">
 <script defer src="/markdown-it.min.js"></script><script defer src="/katex.min.js"></script><script defer src="/highlight.min.js"></script><script defer src="/render.js"></script><script defer src="/app.js"></script></head>
 <body>
-<aside><div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="#a2f1ce" stroke-width="2.2"><path d="M6 31V12L18 5l12 7v14l-12 7-6-3V16l6-4 6 4v6l-6 4"/><circle cx="6" cy="31" r="3" fill="#a2f1ce"/><circle cx="18" cy="26" r="2.8" fill="#a2f1ce"/></svg>PIR <small>0.8.1</small></div>
+<aside><div class="brand"><svg width="36" height="38" viewBox="0 0 36 38" fill="none" stroke="#a2f1ce" stroke-width="2.2"><path d="M6 31V12L18 5l12 7v14l-12 7-6-3V16l6-4 6 4v6l-6 4"/><circle cx="6" cy="31" r="3" fill="#a2f1ce"/><circle cx="18" cy="26" r="2.8" fill="#a2f1ce"/></svg>PIR <small>0.8.7</small></div>
 <div class="kicker">个人智能工作台</div>
 <nav><button data-tab="home"><i data-i="route"></i>路由台</button><button data-tab="doc"><i data-i="docs"></i>知识库<b id="dc">0</b></button><button data-tab="memory"><i data-i="memory"></i>个人记忆<b id="mc">0</b></button><button data-tab="cx"><i data-i="cx"></i>Codex</button><button data-tab="setup"><i data-i="setup"></i>模型与数据</button></nav>
 <div class="asideEnd"><span class="light"></span> 本机服务 <span id="port"></span><p>仅监听 127.0.0.1</p></div></aside>
 <main>
-<header><div><div class="eyebrow" id="en"></div><h1 id="title"></h1></div><div id="scopeBox"><label for="scope">检索范围</label> <select id="scope"></select></div></header>
+<header><div><div class="eyebrow" id="en"></div><h1 id="title"></h1></div><div id="answerTools" class="row"><button id="showAnswers">回答历史</button><label title="在本机保存最近 100 条问答，L3 和疑似密钥不保存"><input type="checkbox" id="saveAnswers" checked>保存回答</label></div><div id="scopeBox"><label for="scope">检索范围</label> <select id="scope"></select></div></header>
 <section id="home">
 <div class="box composer"><textarea id="q" rows="4" maxlength="3000" placeholder="输入问题，或用 /find、/recall、/ask、/chat 指定操作…" aria-label="输入问题"></textarea>
 <div class="row"><select id="mode" aria-label="路由模式"><option value="auto">自动路由</option><option value="find">查找原文</option><option value="recall">仅查记忆</option><option value="draft">记忆草稿</option><option value="ask">依据资料回答</option><option value="chat">普通对话 · 不查库</option></select>
 <select id="knowledge" aria-label="自动路由的资料策略" title="资料优先会先检索当前范围，找不到依据时暂停"><option value="smart">智能查资料</option><option value="first">资料优先</option><option value="classic">传统分类</option></select>
 <select id="engine" aria-label="回答引擎"><option value="policy">按设置选择</option><option value="local">仅本机</option><option value="auto">自动建议</option><option value="codex">Codex · 订阅</option><option value="flash">DeepSeek · Flash</option><option value="deep">DeepSeek · Pro</option></select>
-<select id="questionLevel" aria-label="问题隐私等级"><option value="0">L0 · 公开</option><option value="1" selected>L1 · 一般</option><option value="2">L2 · 私人</option><option value="3">L3 · 仅本机</option></select>
+<select id="questionLevel" aria-label="问题隐私等级"><option value="0">L0 · 公开</option><option value="1">L1 · 一般</option><option value="2" selected>L2 · 私人</option><option value="3">L3 · 仅本机</option></select>
+<button id="setQuestionDefault" class="link" hidden>设为默认</button><button class="link" id="resetQuestion" hidden>恢复默认</button>
 <span class="push hint">Ctrl + Enter</span><button id="send" class="primary">运行 <i data-i="arrow"></i></button></div>
-<div class="row" id="webCodex" hidden><strong>Codex CLI</strong><select id="webModel" aria-label="Codex 订阅模型"><option value="">PIR 自动分档</option></select><label class="effortLabel" for="webEffort">思考强度</label><select id="webEffort" aria-label="Codex 思考强度"><option value="auto">PIR 自动</option><option value="default">模型默认</option></select><button class="link" id="webDetect">刷新模型</button><span id="webStatus" class="muted" role="status"></span></div>
+<div class="row" id="webCodex" hidden><strong>Codex CLI</strong><select id="webModel" aria-label="Codex 订阅模型"><option value="">PIR 自动分档</option></select><label class="effortLabel" for="webEffort">思考强度</label><select id="webEffort" aria-label="Codex 思考强度"><option value="auto">PIR 自动</option><option value="default">模型默认</option></select><button class="link" id="webDetect">刷新模型</button><span id="webStatus" class="muted" role="status"></span>
+<details id="pickerDetails" hidden><summary id="pickerSummary">模型来源与自动分档</summary>
+<div id="pickerMap"></div><div id="pickerInfo" class="muted"></div></details></div>
 <div class="muted" id="knowledgeHint" hidden>先查当前范围的文档和记忆，没有依据时暂停。普通对话可用 /chat。</div></div>
 <div class="row chips"><span>试一试</span><button data-example="记住：我喜欢先看结论，再看推导过程。">记住一条偏好</button><button data-example="我的编程偏好是什么？">我的编程偏好</button><button data-example="/recall 我喜欢什么？">回忆我的偏好</button><button data-example="/find 双周复盘">查找示例文档</button><button id="demoMath">公式排版示例</button></div>
 <div id="results" aria-live="polite" hidden class="box"></div>
@@ -49,12 +52,9 @@
 <div id="agentRows"></div>
 </div>
 <div class="box cxEngine">
-<div class="row"><h2>本机路由模型</h2><span id="cxStatus" class="tag" role="status">读取设置中</span>
-<button class="push link" id="cxDetect">检测 Ollama</button></div>
-<div class="row"><select id="cxMode" aria-label="路由策略"><option value="off">纯离线规则</option><option value="hybrid">混合路由 · 推荐</option><option value="model">小模型优先</option></select>
-<select id="cxModel" aria-label="本地路由模型"><option value="">先检测本机模型</option></select>
-<button id="cxSave" class="push">保存策略</button></div>
-<p class="muted">运行 Router-Model.cmd 启动 11439 端口。混合模式跳过明显的轻量、深入任务，其他任务交给本机模型。仅传任务正文，检索片段不参与分类。模型不可用时按离线结果继续。</p>
+<div class="row"><h2>Codex 任务分档</h2><span id="cxStatus" class="tag" role="status">读取设置中</span>
+<button class="push link" id="cxManage">管理本机模型 →</button></div>
+<p class="muted" id="cxExplanation"></p>
 </div>
 <div class="box composer">
 <textarea id="cxTask" maxlength="6000" rows="4" aria-label="Codex 任务" placeholder="输入下一项任务，预览推理档位和可用的项目资料…"></textarea>
@@ -75,6 +75,41 @@
 <p class="muted">本页仅在本机预览，无需 Codex 登录。预览排除 L3，独立于客户端授权。实际模型取决于 CLI 返回的选项。字符数只计算摘录正文，不代表 token 消耗。</p>
 </section>
 <section id="setup" hidden>
+<div class="box hub" id="privacyPanel">
+<div class="row"><h2>默认隐私等级</h2><button class="link push" id="allPrivate">全部设为 L2</button><button class="link" id="resetLevels">恢复初始值</button></div>
+<p class="muted">只影响之后的操作，不改已有记忆或文档。每次运行、保存或导入前仍可单独调整。</p>
+<div class="two">
+<label>路由台问题<select id="defaultQuestion"></select></label>
+<label>新增个人记忆<select id="defaultMemory"></select></label>
+<label>新建知识库笔记<select id="defaultDoc"></select></label>
+<label>批量导入文件<select id="defaultImport"></select></label>
+</div>
+<div class="two roleSplit"><label>Codex 新绑定目录 · 自动附加上限<select id="defaultAgent"></select></label>
+<p class="muted">仅用于新绑定。启用主动记忆后，匹配的摘录可能随任务进入云端，无需逐轮确认。已有目录请在「Codex → 主动记忆」单独调整。</p></div>
+<p class="muted">L0 公开、L1 一般、L2 私人的资料对已授权项目的 MCP 客户端可见。L2 在工作台外发前需额外确认。L3 仅在本机处理，不对 MCP 开放。自动提取的候选至少为 L2，保留来源的更高等级。</p>
+<div class="row"><button class="primary" id="saveLevels">保存默认等级</button><span role="status" class="muted" id="levelStatus"></span></div>
+</div>
+<div class="box hub" id="modelHub">
+<div class="row"><h2>本机模型 · Ollama</h2><span class="tag">127.0.0.1:11439</span><button class="push" id="detect">检测 Ollama</button></div>
+<p class="muted">三个用途共用一个服务，运行一次 Model.cmd 即可。检测会按模型能力筛选列表，不下载或启用模型。</p>
+<div class="two">
+<label>本机回答<select id="answer"></select><small>生成回答、辅助提取记忆和云端失败后的本机回退。</small></label>
+<label>语义向量<select id="embed"></select><small>用于资料检索及意图识别。更换后需重新补建索引。</small></label>
+</div>
+<div class="two roleSplit">
+<label>Codex 任务分档策略<select id="cxMode"><option value="off">纯离线规则</option><option value="hybrid">混合路由 · 推荐</option><option value="model">小模型优先</option></select></label>
+<label>Codex 分档模型<select id="cxModel"></select></label>
+</div>
+<p class="muted" id="roleInfo"></p>
+<div class="row"><button id="apply" class="primary">保存本机配置</button><button id="reloadLocal">重新读取</button><button id="off" class="link push danger">停用全部本机模型</button></div>
+<p class="muted" id="detected" role="status"></p>
+<details><summary>模型还没下载？</summary><p class="muted">首次下载回答模型可用 Model.cmd，向量模型用 Semantic.cmd，分档模型用 Router-Model.cmd。三个脚本共用模型目录和端口。若已经启动服务且已有所需模型，请直接检测。需要切换下载脚本时，先在原服务窗口按 Ctrl+C。</p></details>
+</div>
+<div class="box"><div class="row"><h2>向量索引</h2><span id="indexStatus" class="tag push"></span></div>
+<progress id="meter" value="0" max="1"></progress>
+<p id="indexInfo"></p>
+<div class="row"><button class="primary" id="build">补建索引</button><button id="pause" hidden>本批结束后暂停</button><button class="push danger" id="clearIndex">清空向量</button></div></div>
+
 <div class="box" id="cloudPanel">
 <div class="row"><h2>云端回答 · DeepSeek</h2><span id="cloudState" class="tag"></span><button class="push link" id="refreshCloud">刷新用量</button></div>
 <p id="cloudBudget"></p>
@@ -83,10 +118,11 @@
 <label>API 基址<input type="url" id="cloudBase" autocomplete="off" spellcheck="false" maxlength="320" placeholder="https://api.deepseek.com"></label>
 <div class="row"><span id="cloudTarget" class="muted"></span><button id="cloudOfficial" class="link push">恢复官方地址</button></div>
 <div id="relayOptions" hidden>
-<p class="warn">中转站会收到该站密钥和你确认的内容。请自行核对域名与计价，使用独立密钥。切换地址后需要重新输入密钥。</p>
+<p class="warn">中转站会收到该站密钥和你确认的内容。请自行核对地址与计价，使用独立密钥。切换地址后需要重新输入密钥。</p>
+<label class="warn" id="httpNotice" hidden><input type="checkbox" id="allowLanHttp" autocomplete="off"> 允许此地址使用局域网 HTTP。我信任此网络与服务，了解密钥、问题、所选资料和回答均以明文传输。</label>
 <div class="two"><label>Flash 模型 ID<input id="relayFlash" maxlength="120" spellcheck="false"></label><label>Pro 模型 ID<input id="relayPro" maxlength="120" spellcheck="false"></label></div>
 <label><input type="checkbox" id="relayCompat"> 兼容模式 · 使用非流式请求，省略思考强度与流式统计参数</label>
-<p class="muted">支持 HTTPS 的 Chat Completions 接口，例如 https://gateway.example.com/v1。使用 PIR 内置参考价估算，不能限制第三方实际扣费。</p>
+<p class="muted">支持 Chat Completions。公网使用 HTTPS。HTTP 只允许私网 IPv4 或 127.0.0.1，例如 http://192.168.1.70:18080/v1。使用 PIR 内置参考价估算，不能限制第三方实际扣费。</p>
 </div>
 <label><input type="checkbox" id="cloudEnabled"> 启用 DeepSeek</label>
 <label><input type="checkbox" id="cloudAuto"> 默认根据问题复杂度推荐模型，每次发送仍需核对</label>
@@ -115,16 +151,6 @@
 <textarea id="configText" readonly rows="8" spellcheck="false" aria-label="私密配置"></textarea>
 <div class="row"><button id="copyConfig">复制配置</button><button id="hideConfig">清除显示</button></div></div>
 </div></div>
-<div class="box"><div class="row"><h2>本机模型</h2><button class="push" id="detect">检测 Ollama</button></div>
-<p>只连接 127.0.0.1:11439。日常使用启动 Model.cmd。首次下载向量模型，请先关闭它，改用 Semantic.cmd，保持新窗口运行。</p>
-<div class="two"><label>生成回答<select id="answer"></select></label><label>语义向量<select id="embed"></select></label></div>
-<p>推荐用 qwen2.5:1.5b 回答，用 qwen3-embedding:0.6b 计算向量。向量开启后，本机模型可处理查询和路由样例。点击补建时，所有项目的有效正文和标题会分批交给本机模型。</p>
-<p class="muted" id="detected" role="status"></p>
-<div class="row"><button id="apply" class="primary">保存配置</button><button id="off">停用模型</button></div></div>
-<div class="box"><div class="row"><h2>向量索引</h2><span id="indexStatus" class="tag push"></span></div>
-<progress id="meter" value="0" max="1"></progress>
-<p id="indexInfo"></p>
-<div class="row"><button class="primary" id="build">补建索引</button><button id="pause" hidden>本批结束后暂停</button><button class="push danger" id="clearIndex">清空向量</button></div></div>
 <div class="box"><div class="row"><h2>路由纠错</h2><button class="push" id="loadChoices">查看已保存的原句</button></div>
 <p>每次纠错只对相同检索范围和完整原句生效。临时改选不会保存。你可以随时删除已保存的规则。</p>
 <div id="choices" hidden></div></div>
@@ -139,6 +165,16 @@
 <label>启动链接或密钥<input id="sessionInput" type="password" autocomplete="off" spellcheck="false" maxlength="300"></label>
 <p class="muted">重连后请重新检查原操作，程序不会自动重试写入。排查问题时只需提供 PIR 开头的错误码。</p>
 <button class="primary" id="reconnect">重新连接</button></dialog>
+<dialog id="answerModal" aria-labelledby="archiveTitle">
+<div class="row"><h2 id="archiveTitle">回答历史</h2><span class="tag" id="archiveCount"></span><button class="push" id="closeAnswers">关闭</button></div>
+<p id="archiveMessage" class="warn" role="alert"></p>
+<div id="archiveList">
+<div class="row archiveTools"><input type="search" id="archiveSearch" maxlength="200" placeholder="搜索问题、回答、项目或模型" aria-label="搜索回答历史"><button id="clearAnswers" class="link danger">清空全部历史</button></div>
+<label id="archiveScopeLabel" hidden><input type="checkbox" id="archiveScope"> <span id="archiveProject"></span></label>
+<p class="muted">仅本机明文保留最近 100 条问答，不参与模型上下文、知识库检索、MCP 或知识库 JSON 导出。L3、含疑似密钥或明确要求不保存的问题会跳过。删除资料不会同步删除历史。</p>
+<div id="archiveRows"></div></div>
+<div id="archiveDetail" hidden></div>
+</dialog>
 <dialog id="editor"><div class="row"><h2 id="editorTitle"></h2><button class="push" id="close">关闭</button></div>
 <label>标题<input id="name" maxlength="150"></label><div class="two"><label>项目<input id="project" list="projects" maxlength="50"></label><label>来源<input id="source" maxlength="250"></label></div>
 <label>隐私等级<select id="itemLevel"><option value="0">L0 · 公开</option><option value="1">L1 · 一般</option><option value="2" selected>L2 · 私人</option><option value="3">L3 · 仅本机</option></select></label><small>仅 L3 同时禁止 PIR 云端发送和 MCP 读取。L2 在云端发送前需额外确认，仍可通过已授权的 MCP 客户端读取。</small><datalist id="projects"></datalist>

@@ -158,3 +158,38 @@ summary{font-size:14px;color:var(--green);cursor:pointer}
 #webCodex .effortLabel{color:#405c55;font-size:13px}
 #webEffort{min-width:120px}
 #webCodex #webStatus{font-size:12px}
+
+#answerTools{margin-left:auto;gap:14px}
+#answerTools label,#answerModal label,.cloudReview .sourceBar label{display:inline-flex;align-items:center;gap:6px;color:var(--dim);font-size:14px;margin:0;font-weight:400}
+#answerTools input,#answerModal input[type=checkbox],.sourceBar input,.privateOK input{width:16px;height:16px;accent-color:var(--green);margin:0}
+#answerModal{width:min(850px,95vw);max-height:88vh;overscroll-behavior:contain}
+.archiveTools input{flex:1;min-width:min(200px,100%);margin:0}
+.archiveTools{margin-bottom:12px}
+.archiveRow{display:flex;align-items:center;border-top:1px solid var(--line);gap:12px}
+.archiveRow .entry{flex:1;display:block;min-width:0}
+.archiveRow strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.archiveQuestion{overflow-wrap:anywhere;white-space:pre-wrap;background:#f2f7f4;border-radius:12px;padding:15px;font-size:16px}
+#archiveDetail .row button{overflow-wrap:anywhere}
+.sourceBar{background:#eff6f2;padding:10px 13px;border-radius:10px;gap:9px}
+.cloudReview .privateOK{color:#91520d;margin:10px 0 14px}
+@media(max-width:740px){#answerTools{margin-left:0;gap:10px}.sourceBar .push{margin-left:0}#archiveDetail .row{gap:6px}}
+
+.hub{scroll-margin-top:20px}
+.hub h2{margin:0}
+.hub label{min-width:0}
+#setup .hub select{width:100%;margin-top:5px}
+.hub label small{display:block;color:var(--dim);margin:6px 0 0;font-weight:400}
+.hub .roleSplit{border-top:1px solid var(--line);margin-top:18px}
+.hub details{margin-top:10px;font-size:14px}
+.hub .tag,#cxStatus{overflow-wrap:anywhere}
+#modelHub #detected:empty{display:none}
+#modelHub #detected{color:var(--green);margin-bottom:8px}
+#modelHub summary{color:var(--green);cursor:pointer}
+#resetQuestion,#setQuestionDefault{font-size:13px}
+#levelStatus{overflow-wrap:anywhere}
+.agentLimit{margin:12px 0 16px}.agentLimit select,.agentLimit button{font-size:14px;padding:6px 10px}
+
+#pickerDetails{flex:1 0 100%;width:100%;min-width:0;overflow-wrap:anywhere;color:var(--accent,#176756);font-size:12px}
+#pickerDetails summary{cursor:pointer;padding:5px 0}
+#pickerMap{display:flex;flex-wrap:wrap;gap:6px 20px;margin:5px 0;color:var(--ink,#223633);font-weight:600}
+#pickerInfo{line-height:1.65;margin-bottom:6px}

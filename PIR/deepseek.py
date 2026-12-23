@@ -1,4 +1,4 @@
-"""Text-only adapter. Configurable HTTPS destination, verified TLS, no redirects or retries."""
+"""Text-only adapter. Verified HTTPS or opt-in LAN HTTP, no redirects or retries."""
 import http.client
 import json
 import ssl
@@ -12,7 +12,7 @@ MODELS={'flash':'deepseek-flash','deep':'deepseek-v4-pro'}
 # Peak CNY per million tokens. In microyuan/token. All input billed as cache miss for estimates.
 RATES={'deepseek-flash':(2,8),'deepseek-v4-pro':(9,27)}
 ERRORS={400:'请求格式异常',401:'密钥未获接受',402:'账户余额不足',403:'服务拒绝访问',
-        422:'参数无效',429:'超过速率限制',500:'服务内部错误',503:'服务繁忙'}
+        404:'请核对 API 路径及模型 ID',422:'参数无效',429:'超过速率限制',500:'服务内部错误',503:'服务繁忙'}
 
 
 class Failure(Exception):
@@ -119,13 +119,13 @@ def read_stream(reader,key,report):
     return dict(choices=[dict(message=dict(content=text),finish_reason=finish)],usage=usage)
 
 
-def call(key,body,report=None,*,base=endpoint.OFFICIAL):
+def call(key,body,report=None,*,base=endpoint.OFFICIAL,allow_http=False):
     if base==endpoint.OFFICIAL and body.get('model') not in RATES:raise Failure('不支持的模型',False)
     keyring_win.validated(key)
     conn=None
     started=False
     try:
-        conn,path=endpoint.connection(base)
+        conn,path=endpoint.connection(base,allow_http=allow_http)
         conn.connect()
         conn.sock.settimeout(150)
         started=True

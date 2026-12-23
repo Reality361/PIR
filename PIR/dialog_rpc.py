@@ -25,11 +25,19 @@ def response(method,p,active,changes,show=display,ask=input):
     """Never approve for the session. Reject requests we cannot display safely."""
     def allow(title,details):
         text=json.dumps(details,ensure_ascii=False,indent=2)
-        if not active or not details or len(text)>30000:return False
+        if not active or not details or len(text)>30000:
+            show('[PIR] 已拒绝 · '+('非当前会话或轮次' if not active else '权限详情为空或过长')+'\n')
+            return False
         show('\n[PIR 单次授权] '+title+'\n'+text+'\n')
-        try:return ask('仅同意这一次？输入 yes 同意，其他输入拒绝 > ').strip().lower()=='yes'
-        except (EOFError,KeyboardInterrupt):return False
+        try:
+            ok=ask('授权范围见上，输入 yes 同意，其他输入拒绝 > ').strip().lower()=='yes'
+            show('[PIR] '+('已提交同意' if ok else '未输入 yes，已拒绝')+'\n')
+            return ok
+        except (EOFError,KeyboardInterrupt):
+            show('[PIR] 输入中断，已拒绝。\n')
+            return False
     if method=='item/commandExecution/requestApproval':
+        if not (p.get('command') or p.get('networkApprovalContext')):show('[PIR] 缺少命令或网络目标，已拒绝。\n')
         ok=bool(p.get('command') or p.get('networkApprovalContext')) and allow('命令或联网请求',p)
         return dict(decision='accept' if ok else 'decline')
     if method=='item/fileChange/requestApproval':
@@ -38,7 +46,8 @@ def response(method,p,active,changes,show=display,ask=input):
         if not patch:show('\n[PIR] 缺少可核对的文件变更，已拒绝。\n')
         return dict(decision='accept' if ok else 'decline')
     if method=='item/permissions/requestApproval':
-        ok=bool(p.get('permissions')) and allow('本轮额外权限',p)
+        if not p.get('permissions'):show('[PIR] 权限范围为空，已拒绝。\n')
+        ok=bool(p.get('permissions')) and allow('仅本轮额外权限 · 请核对读写路径和网络范围',p)
         return dict(permissions=p['permissions'] if ok else {},scope='turn')
     if method=='mcpServer/elicitation/request':
         schema=p.get('requestedSchema') or {}
@@ -66,12 +75,14 @@ def response(method,p,active,changes,show=display,ask=input):
     return None
 
 class Server:
-    def __init__(self,cmd,work,show=display,ask=input):
+    def __init__(self,cmd,work,show=display,ask=input,env=None):
+        self.env=env
+        self.cmd,self.work=list(cmd),work
         self.show,self.ask=show,ask
         self.seq=0
         self.events=queue.Queue(512)
         self.closed=threading.Event()
-        self.proc=subprocess.Popen([*cmd,'app-server'],cwd=work,shell=False,
+        self.proc=subprocess.Popen([*cmd,'app-server'],cwd=work,shell=False,env=env,
             stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
             start_new_session=(os.name!='nt'),
             creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name=='nt' else 0)
@@ -79,13 +90,14 @@ class Server:
         self.reader.start()
         self.reset()
         try:
-            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.1')))
+            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.7')))
             self.send(dict(method='initialized'))
         except BaseException:
             self.close()
             raise
 
     def reset(self):
+        self.approval_count=0
         self.thread=None
         self.turn=None
         self.changes={}
@@ -148,6 +160,13 @@ class Server:
         if not m:return
         p=msg.get('params') or {}
         if 'id' in msg:
+            if m in ('item/permissions/requestApproval','item/fileChange/requestApproval','item/commandExecution/requestApproval'):
+                if self.thread and not self.turn and p.get('threadId')==self.thread and p.get('turnId'):
+                    self.buffer.append(msg)
+                    self.show('[PIR] 等待核对本轮编号后再询问授权。\n')
+                    return
+                self.approval_count+=1
+                self.show('[PIR] 收到审批 · '+clean(m)+'\n')
             r=response(m,p,self.matches(p),self.changes,self.show,self.ask)
             if r is None:
                 self.show('\n[PIR] 不支持的客户端请求，已拒绝 · '+clean(m)+'\n')
@@ -171,10 +190,12 @@ class Server:
                 return msg['result']
             self.route(msg)
 
+    def output(self,s):
+        getattr(self.show,'delta',self.show)(clean(s))
     def event(self,m,p):
         if m=='item/agentMessage/delta' and p.get('delta'):
             self.partial[p.get('itemId')]=self.partial.get(p.get('itemId'),'')+p['delta']
-            self.show(clean(p['delta']))
+            self.output(p['delta'])
             self.seen.add(p.get('itemId'))
             self.printing=True
         elif m=='item/completed':
@@ -182,10 +203,11 @@ class Server:
             if item['type']=='agentMessage':
                 text=item.get('text','')
                 emitted=self.partial.pop(item['id'],'')
-                if emitted and text.startswith(emitted):self.show(clean(text[len(emitted):]))
-                elif item['id'] not in self.seen:self.show(clean(text))
+                if emitted and text.startswith(emitted):self.output(text[len(emitted):])
+                elif item['id'] not in self.seen:self.output(text)
                 elif text and text!=emitted:self.show('\n[最终正文]\n'+clean(text))
                 self.seen.add(item['id'])
+                if hasattr(self.show,'finish'):self.show.finish()
                 self.show('\n')
                 self.printing=False
             self.changes.pop(item['id'],None)

@@ -40,12 +40,13 @@ with tempfile.TemporaryDirectory() as td,local_server(WithTier()):
         try:
             env=dict(os.environ,TEST_BOOK=base64.b64encode(test_documents.book()).decode(),TEST_URL=f'http://127.0.0.1:{srv.server_port}/?run={srv.launch}#{srv.key}')
             subprocess.run(['node',str(base/'client.cjs')],cwd=base.parent/'PIR',env=env,check=True)
-            codex.assert_called_once()
-            fake.assert_called_once()
-            assert fake.call_args.args[1]['model']=='deepseek-v4-pro'
-            assert fake.call_args.args[1]['max_tokens']==8192
+            assert codex.call_count==2
+            assert fake.call_count==2
+            assert fake.call_args.kwargs['allow_http'] and '苹果' in str(fake.call_args.args[1])
+            assert fake.call_args_list[0].args[1]['model']=='deepseek-v4-pro'
+            assert fake.call_args_list[0].args[1]['max_tokens']==8192
             assert '苹果' in str(fake.call_args.args[1])
-            assert v.cloud.status()['spent']['day']==720
+            assert v.cloud.status()['spent']['day']==900
             assert not v.choices()
             assert v.settings()['embed']=='vec'
             assert len(v.list())==5

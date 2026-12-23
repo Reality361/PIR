@@ -34,7 +34,7 @@ class TestLive(unittest.TestCase):
         self.response.getheader.return_value='text/event-stream; charset=utf-8'
 
     def prepare(self,**opts):
-        r=self.g.run(dict(query='/deep 归并排序'))['review']
+        r=self.g.run(dict(query='/deep 归并排序',privacy=1))['review']
         return self.g.quote(dict(draft=r['draft'],question=r['question'],live=True,**opts))
 
     def request(self,raw,**opts):

@@ -53,7 +53,7 @@ class Tests(unittest.TestCase):
 
     def test_ticket(self):
         g=self.v.cloud
-        r=g.run(dict(engine='codex',mode='chat',codexModel='sample-sol',query='翻译一句话'))['review']
+        r=g.run(dict(engine='codex',mode='chat',codexModel='sample-sol',query='翻译一句话',privacy=1))['review']
         self.assertEqual(r['reasoning']['suggested'],'low')
         args=dict(draft=r['draft'],question=r['question'])
         old=g.quote(args)

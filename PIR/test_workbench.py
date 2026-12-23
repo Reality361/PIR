@@ -105,7 +105,7 @@ class Tests(unittest.TestCase):
         c.getresponse.return_value.status=200
         c.getresponse.return_value.read.return_value=json.dumps(RESULT).encode()
         self.relay(compat=True)
-        d=self.runq('/deep hello')['review']
+        d=self.runq('/deep hello',privacy=1)['review']
         q=self.g.quote(dict(draft=d['draft'],question='hello',live=True))
         self.assertEqual(q['target'],BASE+endpoint.SUFFIX)
         self.assertFalse(q['body']['stream'])

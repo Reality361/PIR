@@ -1,4 +1,4 @@
-"""Canonical HTTPS Chat Completions destination, with no URL credentials or redirects."""
+"""Chat Completions via public HTTPS or explicitly approved private IPv4 HTTP."""
 import http.client
 import ipaddress
 import re
@@ -10,26 +10,41 @@ OFFICIAL='https://api.deepseek.com'
 SUFFIX='/chat/completions'
 
 
+LAN_RANGES=tuple(map(ipaddress.IPv4Network,('10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','127.0.0.1/32')))
+
+
+def is_lan_ip(host):
+    try:
+        ip=ipaddress.IPv4Address(host)
+    except ValueError:
+        return False
+    return str(ip)==host and any(ip in subnet for subnet in LAN_RANGES)
+
+
 def base(url):
     if not isinstance(url,str) or len(url)>320 or not url.isascii() or not re.fullmatch(
-            r'https://[A-Za-z0-9.\-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._~/-]*)?',url):
-        raise ValueError('请填写 HTTPS API 基址，不能含账号、密钥、查询参数或片段。')
+            r'https?://[A-Za-z0-9.\-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._~/-]*)?',url):
+        raise ValueError('请填写 HTTPS 或局域网 HTTP 基址，不能含账号、密钥、查询参数或片段。')
     parts=urlsplit(url)
     host=parts.hostname
     labels=host.split('.')
-    if (len(labels)<2 or len(host)>253 or not re.fullmatch('[a-z]{2,63}',labels[-1])
+    if parts.scheme=='http':
+        if not is_lan_ip(host):
+            raise ValueError('HTTP 仅限 10.x、172.16–31.x、192.168.x 或 127.0.0.1 的完整 IPv4 地址。公网请使用 HTTPS。')
+    elif (len(labels)<2 or len(host)>253 or not re.fullmatch('[a-z]{2,63}',labels[-1])
             or labels[-1] in ('local','internal','localhost','lan','home')
             or any(not re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',x) for x in labels)):
-        raise ValueError('中转站需使用完整的公网域名。')
+        raise ValueError('HTTPS 中转站需使用完整的公网域名。')
     try:
         port=parts.port
         if port==0:raise ValueError
     except ValueError:
         raise ValueError('请检查 API 端口。') from None
     path=parts.path.rstrip('/').removesuffix(SUFFIX)
-    if '//' in path or any(x in ('.','..') for x in path.split('/')) or re.search('sk-[a-z0-9_-]{8,}',path,re.I):
+    if path.endswith(('/',SUFFIX)) or '//' in path or any(x in ('.','..') for x in path.split('/')) or re.search('sk-[a-z0-9_-]{8,}',path,re.I):
         raise ValueError('请检查路径，不能把密钥写进 URL。')
-    return 'https://'+host+(':'+str(port) if port and port!=443 else '')+path
+    default=443 if parts.scheme=='https' else 80
+    return parts.scheme+'://'+host+(':'+str(port) if port and port!=default else '')+path
 
 
 def model(value):
@@ -56,9 +71,14 @@ def public_connect(address,timeout,source_address):
     raise OSError('没有可连接的公网地址')
 
 
-def connection(url):
+def connection(url,*,allow_http=False):
     url=base(url)
     parts=urlsplit(url)
+    if parts.scheme=='http':
+        if allow_http is not True:
+            raise ValueError('尚未确认局域网 HTTP 明文传输。')
+        # Only canonical numeric IPv4 literals pass base(). No proxy or redirect handling.
+        return http.client.HTTPConnection(parts.hostname,parts.port or 80,timeout=15),parts.path+SUFFIX
     conn=http.client.HTTPSConnection(parts.hostname,parts.port or 443,timeout=15,context=ssl.create_default_context())
     if url!=OFFICIAL:
         conn._create_connection=public_connect

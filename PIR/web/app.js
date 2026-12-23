@@ -14,7 +14,7 @@ function readKey(value){
  }catch{}
  return '';
 }
-function sessionPrompt(detail){$('cloudKey').value='';
+function sessionPrompt(detail){if($('answerModal').open)$('answerModal').close();$('cloudKey').value='';
  $('sessionMsg').textContent=detail;
  if(!$('session').open)$('session').showModal();
  $('sessionInput').focus();
@@ -175,14 +175,147 @@ function options(el,list,blank,value){
  for(let x of list)el.add(new Option(x,x));
  if(list.includes(value))el.value=value;
 }
-function modelOptions(list=[]){
- for(const k of ['answer','embed']){
-  const m=state.config[k], all=list.filter(name=>/embed|bge-|e5-/i.test(name)===(k==='embed'));
-  const choices=[...new Set([...all,...(m?[m]:[])])];
-  options($(k),choices,k==='embed'?'关闭向量 · 保留关键词与同义词':'关闭生成',m);
-  for(const name of list)if(!choices.includes(name))$(k).add(new Option(name,name));
- }
+const initialLevels={question:2,memory:2,doc:2,importLevel:3,agent:2};
+const levelFields={question:'defaultQuestion',memory:'defaultMemory',doc:'defaultDoc',importLevel:'defaultImport',agent:'defaultAgent'};
+const levelText=['L0 · 公开','L1 · 一般','L2 · 私人','L3 · 仅本机'];
+for(const id of Object.values(levelFields)){
+ levelText.slice(0,id==='defaultAgent'?3:4).forEach((label,n)=>$(id).add(new Option(label,String(n))));
 }
+function drawDefaults(values){
+ for(const [key,id] of Object.entries(levelFields))$(id).value=String(values[key]);
+}
+function showQuestionDefault(){
+ const level=state.defaults.question;
+ $('setQuestionDefault').hidden=Number($('questionLevel').value)===level;
+ $('resetQuestion').hidden=$('setQuestionDefault').hidden;
+ $('resetQuestion').textContent='恢复 L'+level;
+ $('questionLevel').title='默认 '+levelText[level]+'。可在「模型与数据」调整。';
+}
+function applyDefaults(values,before){
+ drawDefaults(values);
+ if(!before||before.question!==values.question)$('questionLevel').value=String(values.question);
+ if(!before||before.importLevel!==values.importLevel)$('importLevel').value=String(values.importLevel);
+ showQuestionDefault();
+}
+$('allPrivate').onclick=()=>drawDefaults({...initialLevels,importLevel:2});
+$('resetLevels').onclick=()=>drawDefaults(initialLevels);
+$('resetQuestion').onclick=()=>{$('questionLevel').value=String(state.defaults.question);$('questionLevel').onchange()};
+async function saveLevels(values){
+ const before=state.defaults;
+ if(before.importLevel===3&&values.importLevel<3&&!confirm('新导入的文件将可被对应项目的已授权 MCP 客户端读取。确认更改批量导入默认等级？'))return;
+ const controls=['saveLevels','setQuestionDefault','allPrivate','resetLevels',...Object.values(levelFields)];
+ controls.forEach(id=>$(id).disabled=true);
+ try{
+  const cfg=await api('privacy-defaults',{confirm:true,values,previous:before});
+  state.defaults=cfg;applyDefaults(cfg,before);
+  if(before.question!==cfg.question&&$('results').dataset.review==='yes')clearResults();
+  $('levelStatus').textContent='已保存 · 路由台默认 L'+cfg.question;
+  notify('默认等级已保存，已有资料未修改。');
+ }catch(e){$('levelStatus').textContent=e.message;notify(e.message)}
+ finally{controls.forEach(id=>$(id).disabled=false)}
+}
+$('saveLevels').onclick=()=>saveLevels(Object.fromEntries(Object.entries(levelFields).map(([k,id])=>[k,Number($(id).value)])));
+$('setQuestionDefault').onclick=()=>saveLevels({question:Number($('questionLevel').value)});
+
+let catalog={chat:[],vector:[],skipped:0},localBusy=false;
+const FOLLOW='@answer';
+const strategies={off:'纯离线规则',hybrid:'混合路由',model:'小模型优先'};
+function routeSummary(cfg){
+ $('cxStatus').textContent=cfg.mode==='off'?strategies.off:strategies[cfg.mode]+' · '+(cfg.follow?'跟随回答 · ':'')+cfg.model;
+ $('cxExplanation').textContent=cfg.mode==='off'?'当前按规则分档。自动启动与动态对话的自动分档需要启用本机分档模型。':
+  '由本机模型判断任务难度，Codex 负责回答。这里显示已保存配置，实际可用性可在下方预览任务时验证。';
+}
+function draftRoles(){
+ const mode=$('cxMode').value,choice=$('cxModel').value;
+ const answer=$('answer').value,follow=mode!=='off'&&choice===FOLLOW;
+ return {answer,embed:$('embed').value,mode,follow,model:mode==='off'?'':follow?answer:choice};
+}
+function roleInfo(){
+ const r=draftRoles();
+ $('cxModel').disabled=localBusy||building||r.mode==='off';
+ $('roleInfo').textContent=r.mode==='off'?'不使用小模型分档。本机回答与资料检索仍可独立使用。':
+ (r.follow?(r.answer?'跟随本机回答 · '+r.answer+'。更换回答模型时分档同步切换。':'跟随模式需要先选择本机回答模型。'):'独立分档，切换本机回答不会更改此模型。')+
+ '分档只读取任务正文，不传检索片段。实际 Codex 回答模型仍由路由台或 CLI 选择。';
+}
+function modelOptions(cfg=state.roles){
+ const fill=(id,names,title,value)=>{
+  options($(id),[...new Set([...names,...(value?[value]:[])])],title,value);
+  $(id).value=value||'';
+ };
+ fill('answer',catalog.chat,'关闭本机回答',cfg.answer);
+ fill('embed',catalog.vector,'关闭向量 · 保留关键词',cfg.embed);
+ $('cxMode').value=cfg.mode;
+ const choice=cfg.follow?FOLLOW:cfg.model;
+ const model=$('cxModel');
+ fill('cxModel',catalog.chat,'选择独立分档模型',choice===FOLLOW?'':choice);
+ model.add(new Option('跟随本机回答模型',FOLLOW));model.value=choice||'';
+ roleInfo();routeSummary(state.roles);
+}
+function lockLocal(busy){
+ localBusy=busy;
+ for(const id of ['apply','off','detect','reloadLocal','answer','embed','cxMode','cxModel'])$(id).disabled=busy||building;
+ roleInfo();
+}
+$('cxMode').onchange=()=>{
+ if($('cxMode').value!=='off'&&!$('cxModel').value&&$('answer').value)$('cxModel').value=FOLLOW;
+ roleInfo();
+};
+$('answer').onchange=$('cxModel').onchange=roleInfo;
+$('cxManage').onclick=()=>{go('setup');$('modelHub').scrollIntoView({block:'start'});$('detect').focus({preventScroll:true})};
+async function reloadRoles(){
+ const data=await api('state');
+ state.roles=data.roles;state.config=data.config;
+ modelOptions();showIndex(data.index);
+ $('ansModel').textContent=data.config.answer||'未开启';
+ $('routeModel').textContent=data.config.embed?'规则 + 向量建议':'规则 + 字符近邻';
+}
+$('reloadLocal').onclick=async()=>{
+ lockLocal(true);
+ try{await reloadRoles();$('detected').textContent='已读取保存的配置。'}catch(e){$('detected').textContent=e.message}
+ finally{lockLocal(false)}
+};
+$('detect').onclick=async()=>{
+ const selected=draftRoles();
+ lockLocal(true);$('detected').textContent='正在查看本机模型能力…';
+ try{
+  catalog=await api('ollama-catalog');modelOptions(selected);
+  const sum=new Set([...catalog.chat,...catalog.vector]).size;
+  $('detected').textContent='发现 '+sum+' 个可用模型 · 对话 '+catalog.chat.length+' · 向量 '+catalog.vector.length+
+   (catalog.skipped?' · 未能验证 '+catalog.skipped+' 个':'')+'。选择并保存后生效。';
+  const missing=[selected.answer,selected.model].some(x=>x&&!catalog.chat.includes(x))||(selected.embed&&!catalog.vector.includes(selected.embed));
+  if(missing)$('detected').textContent+=' 当前选择中有未检测到的模型，已保留原设置。';
+ }catch(e){$('detected').textContent=e.message+' 请检查 Model.cmd 窗口。'}
+ finally{lockLocal(false)}
+};
+async function saveRoles(disable=false){
+ const previous=state.roles,r=disable?{answer:'',embed:'',mode:'off',model:'',follow:false}:draftRoles();
+ if(r.mode!=='off'&&!r.model)return notify('请先选择可用的本机回答模型，或指定独立分档模型。');
+ const checkSame=!disable&&Object.keys(r).every(k=>r[k]===previous[k]);
+ const resetIndex=!!previous.embed&&previous.embed!==r.embed;
+ const probe=r.mode!=='off'&&(r.model!==previous.model||r.mode!==previous.mode||r.follow!==previous.follow);
+ const notes=[];
+ if(disable)notes.push('关闭本机回答、向量检索和 Codex 小模型分档。不会停止 Ollama 或删除模型文件。');
+ if(resetIndex)notes.push('将移除原向量索引，保留全部资料。');
+ if(probe)notes.push('用合成任务验证 '+r.model+'。启用后，Codex 任务正文可能交给本机 Ollama 分档。');
+ if(notes.length&&!confirm(notes.join('\n')+'\n确认保存？'))return;
+ lockLocal(true);$('detected').textContent='验证本机配置中…';
+ let committed=false;
+ try{
+  try{
+   await api('local-roles',{...r,previous,confirm:true,resetIndex,checkSame});
+  }catch(e){
+   if(!checkSame||!e.message.includes('向量模型版本已更换')||!confirm('向量模型版本已更换，清除原向量后需要补建。确认继续？'))throw e;
+   await api('local-roles',{...r,previous,confirm:true,resetIndex:true,checkSame:true});
+  }
+  committed=true;
+  await reloadRoles();clearCx();clearResults();
+  $('detected').textContent='已保存 · '+$('cxStatus').textContent+(r.embed?'。请检查向量索引覆盖情况。':'');
+  notify('本机配置已更新。');
+ }catch(e){$('detected').textContent=(committed?'已保存，请刷新查看。':'未更改 · ')+e.message}
+ finally{lockLocal(false)}
+}
+$('apply').onclick=()=>saveRoles();
+$('off').onclick=()=>saveRoles(true);
 let building=false,stop=false;
 function showIndex(x){
  state.index=x;
@@ -195,11 +328,12 @@ function showIndex(x){
  $('build').disabled=building||!x.enabled||x.total===x.ready;
  $('clearIndex').disabled=building||!x.enabled;
  $('pause').hidden=!building;
- for(const id of ['apply','off','detect'])$(id).disabled=building;
+ lockLocal(localBusy);
 }
 function clearResults(){$('results').dataset.review='';homeCandidates=[];serial++;$('results').hidden=true;$('results').replaceChildren()}
 async function refresh(){
- state=await api('state');drawCloud(state.cloud);clearResults();resetManagement();
+ const previousLevels=state?.defaults;
+ state=await api('state');applyDefaults(state.defaults,previousLevels);applyAnswerPrefs(state.answers);drawCloud(state.cloud);clearResults();resetManagement();
  $('dc').textContent=state.items.filter(x=>x.kind==='doc').length;
  $('mc').textContent=state.items.length-Number($('dc').textContent);
  const projects=[...new Set(state.items.map(x=>x.project))].sort();
@@ -212,7 +346,7 @@ async function refresh(){
  $('ansModel').textContent=state.config.answer||'未开启';
  $('location').textContent=state.path;
  $('port').textContent=location.port+' · 已连接';
- modelOptions();render();
+ cxEngineSeq++;modelOptions();render();
 }
 function entry(x){
  const btn=elem('button','','entry'),desc=elem('span',x.title),i=elem('i');
@@ -224,10 +358,23 @@ function entry(x){
 function render(){
  $('en').textContent=tabs[tab][0];$('title').textContent=tabs[tab][1];
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ $('answerTools').hidden=tab!=='home';
  $('scopeBox').hidden=['setup','cx'].includes(tab);
  for(const n of ['home','records','setup','cx'])$(n).hidden=n!==(['doc','memory'].includes(tab)?'records':tab);
  if(!state||tab==='setup')return;
- if(tab==='cx'){loadCx();loadAgent();cxSettings('load');return}
+ if(tab==='cx'){
+  loadCx();loadAgent();
+  const seq=++cxEngineSeq;
+  api('local-roles').then(cfg=>{
+   if(seq!==cxEngineSeq)return;
+   const r=draftRoles();
+   if(!localBusy&&Object.keys(r).every(k=>r[k]===state.roles[k])){
+    state.roles=cfg;modelOptions();
+   }
+   routeSummary(cfg);
+  }).catch(e=>{if(seq===cxEngineSeq)$('cxStatus').textContent=e.message});
+  return;
+ }
  const items=state.items.filter(x=>!$('scope').value||x.project===$('scope').value);
  $('studio').hidden=tab!=='memory';
  const home=tab==='home',doc=tab==='doc';
@@ -273,7 +420,10 @@ $('notePreview').onclick=()=>{
 };
 function edit(x){
  closePreview();
- reviewing=null;current=x;$('itemLevel').value=String(x.privacy??2);const mem=x.kind==='memory';
+ reviewing=null;current=x;
+ const minimum=state.defaults[x.kind]??2;
+ const level=x.id?(x.privacy??2):Math.max(minimum,x.privacy??minimum);
+ $('itemLevel').value=String(level);const mem=x.kind==='memory';
  $('starts').value=x.starts??state.day;$('slot').value=x.slot||'';
  $('temporal').hidden=!mem;$('review').hidden=true;$('review').replaceChildren();
  $('historyBox').open=false;$('historyBox').hidden=!mem||!x.id;$('revisions').replaceChildren();
@@ -314,7 +464,7 @@ async function run(override='',forced=''){
  const id=++serial,r=$('results'),mode=override||$('mode').value,scope=$('scope').value;
  r.dataset.review='';$('send').disabled=true;r.hidden=false;r.replaceChildren(elem('p',$('engine').value==='codex'?'本机检索并核对 Codex CLI 模型，尚未发送问题…':'正在本机处理…'));
  try{
-  const x=await api('query',{query:q,mode,project:scope,engine:forced||$('engine').value||'policy',knowledge:$('knowledge').value||'smart',codexModel:$('webModel').value,codexEffort:$('webEffort').value||'auto',privacy:Number($('questionLevel').value||1)});
+  const x=await api('query',{historyEpoch:state.answers.save&&$('saveAnswers').checked?state.answers.epoch:null,query:q,mode,project:scope,engine:forced||$('engine').value||'policy',knowledge:$('knowledge').value||'smart',codexModel:$('webModel').value,codexEffort:$('webEffort').value||'auto',privacy:Number($('questionLevel').value||state.defaults.question)});
   if(id!==serial)return;
   if(x.review&&q!==$('q').value.trim()){clearResults();notify('问题已更改，请重新运行。');return}
   const top=elem('div','','row');top.append(elem('span',labels[x.route],'tag'),elem('span',x.reason,'muted'),elem('span',(x.review?'本机路由 ':'')+x.ms+' ms','push hint'));
@@ -335,7 +485,7 @@ async function run(override='',forced=''){
    btn.onclick=()=>edit({kind:'memory',privacy:Math.max(2,x.privacy),body:x.draft,title:Array.from(x.draft).slice(0,32).join(''),source:'路由台 · 手动确认',category:/喜欢|习惯|偏好/.test(x.draft)?'偏好':'事实'});
    r.append(btn);
   }
-  if(x.answer)r.append(answerView(x.answer),elem('p',x.model+' · 模型生成，请核对原文','muted'));
+  if(x.answer)r.append(answerView(x.answer),elem('p',x.model+' · 模型生成，请核对原文'+(x.logNote?' · '+x.logNote:''),'muted'));
   if(x.hits.length){
    r.append(elem('p','检索到 '+x.hits.length+' 个片段，点击可查看原文'+(x.model?'。已向本机模型提供前 '+x.used+' 个片段。':''),'muted'));
    x.hits.forEach((h,i)=>{
@@ -426,7 +576,7 @@ $('files').onchange=async e=>{
  clearPreview();
  const id=batchId;
  $('docProject').value=$('scope').value||'个人';
- $('docLevel').value=$('importLevel').value||'3';
+ $('docLevel').value=$('importLevel').value||String(state.defaults.importLevel);
  $('docClose').disabled=false;$('docClose').textContent='取消';
  $('docOptions').hidden=$('docCommit').hidden=false;
  freezePreview(true);importDialog.showModal();
@@ -490,24 +640,6 @@ $('docCommit').onclick=async()=>{
   if($('sourceDoc').value===selected)await $('extractBtn').onclick();
  },'primary'));
 };
-$('detect').onclick=async()=>{
- $('detected').textContent='正在检测…';
- try{
-  const {models}=await api('models');modelOptions(models);$('detected').textContent='发现 '+models.length+' 个候选模型。请选择后保存，程序会再验证模型。';
- }catch(e){$('detected').textContent=e.message+(e.code==='PIR-MODEL'?' 请检查 Model.cmd 窗口。':'')}
-};
-async function configure(embed,answer){
- if(state.config.embed && state.config.embed!==embed && !confirm('停用或更换向量模型会移除原向量，保留文档与记忆。继续？'))return;
- $('detected').textContent='正在校验本机模型…';
- $('apply').disabled=$('off').disabled=true;
- try{
-  await api('configure',{embed,answer,confirm:true});await refresh();
-  $('detected').textContent='配置已更新。'+(embed?' 请检查下方索引覆盖情况。':'');notify('已更新模型配置');
- }catch(e){$('detected').textContent=e.message}
- finally{$('apply').disabled=$('off').disabled=false}
-}
-$('apply').onclick=()=>configure($('embed').value,$('answer').value);
-$('off').onclick=()=>configure('','');
 $('build').onclick=async()=>{
  if(building||!confirm('将所有项目尚未索引的有效片段提交到本机向量模型？'))return;
  building=true;stop=false;showIndex(state.index);
@@ -730,14 +862,16 @@ function normalizedBase(){
 function updateSite(){
  const base=normalizedBase(),custom=base!==official;
  $('relayOptions').hidden=!custom;
- $('cloudTarget').textContent=base?'请求地址 · '+base+'/chat/completions':'请输入 HTTPS 基址';
+ $('httpNotice').hidden=!base.startsWith('http://');
+ $('cloudTarget').textContent=base?'请求地址 · '+base+'/chat/completions':'请输入 HTTPS 或局域网 HTTP 基址';
  $('cloudKey').placeholder=base===state.cloud.base?'不更换时留空':'地址已变，请输入此站点的密钥';
 }
-$('cloudBase').oninput=()=>{$('cloudKey').value='';updateSite()};
+$('cloudBase').oninput=()=>{$('cloudKey').value='';$('allowLanHttp').checked=false;updateSite()};
 $('cloudOfficial').onclick=()=>{$('cloudBase').value=official;$('cloudBase').oninput()};
 function drawCloud(c){
  state.cloud=c;$('cloudKey').value='';
  $('cloudBase').value=c.base;$('relayFlash').value=c.models.flash;$('relayPro').value=c.models.deep;
+ $('allowLanHttp').checked=c.approved_http===c.base&&c.base.startsWith('http://');
  $('relayCompat').checked=c.compat;updateSite();
  const caption=!c.enabled?'未开启':!c.ready?'等待密钥':c.auto?'自动建议 · 逐次确认':'手动 · 逐次确认';
  $('cloudBadge').textContent=caption;
@@ -754,8 +888,12 @@ $('refreshCloud').onclick=async()=>drawCloud(await api('cloud-status'));
 async function setCloud(forget){
  if(forget&&!confirm('关闭云端并移除当前工作台的密钥？平台侧密钥仍然有效。'))return;
  const base=normalizedBase(),changed=base!==state.cloud.base;
+ const acceptHttp=base.startsWith('http://')&&$('allowLanHttp').checked;
+ if(!forget&&$('cloudEnabled').checked&&base.startsWith('http://')&&!acceptHttp){
+  notify('先核对目标并勾选允许局域网 HTTP 明文传输。');$('allowLanHttp').focus();return;
+ }
  if(!forget&&changed&&!confirm('即将改用 '+base+'/chat/completions 。新请求会发送给该站，保存后旧地址凭据将被替换。确认使用此站独立签发的密钥？'))return;
- const args=forget?{forget}:{base,acceptTarget:changed,compat:$('relayCompat').checked,
+ const args=forget?{forget}:{base,acceptHttp,acceptTarget:changed,compat:$('relayCompat').checked,
   models:{flash:$('relayFlash').value.trim(),deep:$('relayPro').value.trim()},enabled:$('cloudEnabled').checked,auto:$('cloudAuto').checked,fallback:$('cloudFallback').checked,
   storage:$('cloudStorage').value,key:$('cloudKey').value.trim(),daily:$('daily').value,monthly:$('monthly').value,limit:Number($('cloudLimit').value)};
  $('cloudKey').value='';
@@ -801,20 +939,120 @@ $('webDetect').onclick=async()=>{
  const previous=$('webModel').value;
  $('webDetect').disabled=$('send').disabled=true;$('webStatus').textContent='正在读取 CLI 模型…';
  try{
-  const {models}=await api('cx-models');
+  const {models,info={},tiers=[]}=await api('cx-models');
   $('webModel').replaceChildren(new Option('PIR 自动分档',''));
-  for(const m of models)$('webModel').add(new Option(m.name+(m.default?' · 默认':''),m.name));
+  for(const m of models)$('webModel').add(new Option(m.name+(m.default?' · 目录默认':''),m.name));
   $('webModel').value=models.some(m=>m.name===previous)?previous:'';
   webCatalog=models;updateEffort();
- }catch(e){$('webStatus').textContent=e.message}
+  $('pickerDetails').hidden=false;
+  $('pickerSummary').textContent=(info.source||'Codex CLI')+' · '+models.length+' 个候选 · '+(tiers[2]||'查看自动分档');
+  $('pickerMap').replaceChildren(...tiers.map(t=>elem('div',t)));
+  $('pickerInfo').textContent=['自动分档预览 · 手动选择、指定强度可能改变结果。目录默认与终端当前选择相互独立。',
+    info.version?'Codex CLI '+info.version:'',info.executable,info.rpcCount!=null?'model/list 返回 '+info.rpcCount+' 个候选。':'',info.note].filter(Boolean).join(' ');
+  if(previous&&!$('webModel').value)$('webStatus').textContent='此前选定的模型已不在列表，现为自动分档，请核对。';
+ }catch(e){$('pickerDetails').hidden=true;$('webStatus').textContent=e.message+' 请重新刷新，先前的目录可能过期。'}
  finally{$('webDetect').disabled=$('send').disabled=false}
 };
 $('engine').onchange=()=>{clearResults();displayStrategy();if(!$('webCodex').hidden)return $('webDetect').onclick()};
 $('mode').onchange=()=>{clearResults();displayStrategy()};
 $('webModel').onchange=()=>{clearResults();updateEffort()};
-$('webEffort').onchange=$('questionLevel').onchange=clearResults;
+$('webEffort').onchange=clearResults;
+$('questionLevel').onchange=()=>{showQuestionDefault();clearResults()};
 displayStrategy();
 $('q').oninput=()=>{if($('results').dataset.review==='yes')clearResults()};
+let archiveSeq=0,searchDelay;
+function applyAnswerPrefs(prefs){
+ state.answers=prefs;$('saveAnswers').checked=prefs.save;
+}
+async function saveOption(control,name){
+ const value=control.checked;
+ control.disabled=true;
+ try{
+  const prefs=await api('answers-options',{confirm:true,name,value});
+  applyAnswerPrefs(prefs);
+  if(name==='save')notify(value?'将保存后续回答到本机。':'已暂停保存，已有历史不会删除。');
+ }catch(e){control.checked=!value;notify(e.message)}
+ finally{control.disabled=false}
+}
+$('saveAnswers').onchange=()=>saveOption($('saveAnswers'),'save');
+function dismissAnswers(){
+ clearTimeout(searchDelay);archiveSeq++;
+ $('archiveRows').replaceChildren();$('archiveDetail').replaceChildren();$('archiveSearch').value='';
+}
+$('answerModal').onclose=dismissAnswers;
+$('closeAnswers').onclick=()=>$('answerModal').close();
+function logMeta(x){
+ const origin={local:'本机',codex:'Codex',flash:'Flash',deep:'Pro'}[x.engine];
+ return [new Date(x.stamp).toLocaleString(),x.project||'全部项目',labels[x.route],origin+' · '+x.model,'L'+x.level,x.status].join('  ·  ');
+}
+async function loadAnswers(){
+ clearTimeout(searchDelay);
+ const seq=++archiveSeq,host=$('archiveRows');
+ $('archiveDetail').hidden=true;$('archiveDetail').replaceChildren();
+ $('archiveList').hidden=false;$('archiveMessage').textContent='';
+ const query=$('archiveSearch').value.trim(),project=$('archiveScope').checked?$('scope').value:'';
+ try{
+  const data=await api('answers-list',{query,project});
+  if(seq!==archiveSeq)return;
+  applyAnswerPrefs(data.options);
+  $('archiveCount').textContent=data.rows.length+' 条';
+  host.replaceChildren();
+  if(!data.rows.length)host.append(elem('p',query||project?'没有匹配的记录。':'还没有回答记录。开启「保存回答」后，新生成的回答会出现在这里。','empty'));
+  for(const x of data.rows){
+   const row=elem('div','','archiveRow'),link=action('',()=>viewAnswer(x.id),'entry');
+   link.append(elem('strong',x.question),elem('small',logMeta(x)));
+   row.append(link,action('删除',()=>deleteAnswer(x.id),'link danger'));host.append(row);
+  }
+ }catch(e){if(seq===archiveSeq)$('archiveMessage').textContent=e.message}
+}
+$('showAnswers').onclick=()=>{
+ if(!state)return;
+ const scope=$('scope').value;
+ $('archiveScope').checked=!!scope;$('archiveScopeLabel').hidden=!scope;
+ $('archiveProject').textContent='仅看范围为「'+scope+'」的回答';
+ $('answerModal').showModal();$('archiveSearch').focus();return loadAnswers();
+};
+$('archiveScope').onchange=loadAnswers;
+$('archiveSearch').oninput=()=>{archiveSeq++;clearTimeout(searchDelay);searchDelay=setTimeout(loadAnswers,180)};
+async function deleteAnswer(id){
+ if(!confirm(id?'从本机历史删除这条问答？':'清空所有项目的全部回答历史？此操作不可撤销，知识库和用量记录不受影响。'))return;
+ try{
+  const data=await api(id?'answers-delete':'answers-clear',{id,confirm:true});
+  if(!id){applyAnswerPrefs(data);$('archiveSearch').value=''}
+  await loadAnswers();
+ }catch(e){$('archiveMessage').textContent=e.message}
+}
+$('clearAnswers').onclick=()=>deleteAnswer();
+async function viewAnswer(id){
+ const seq=++archiveSeq,detail=$('archiveDetail');
+ try{
+  const x=await api('answers-get',{id});
+  if(seq!==archiveSeq)return;
+  const tools=elem('div','','row');
+  tools.append(action('← 返回列表',loadAnswers,'link'),action('放回输入框',()=>{
+   if($('send').disabled){$('archiveMessage').textContent='请等待当前请求完成。';return}
+   if($('q').value.trim()&&$('q').value.trim()!==x.question&&!confirm('用历史问题替换当前输入？不会自动运行。'))return;
+   $('answerModal').close();clearResults();
+   $('q').value=x.question;$('questionLevel').value=String(x.level);showQuestionDefault();
+   $('mode').value=x.route;displayStrategy();$('q').focus();notify('已带回问题和隐私等级。运行前请核对当前检索范围和回答引擎。');
+  },'push'),action('删除',()=>deleteAnswer(x.id),'link danger'));
+  $('archiveList').hidden=true;detail.hidden=false;$('archiveMessage').textContent='';
+  detail.replaceChildren(tools,elem('p',logMeta(x),'muted'),elem('h3',x.question,'archiveQuestion'),answerView(x.answer));
+  if(x.refs.length){
+   const sources=elem('div','','row');sources.append(elem('span','当时使用的资料','muted'));
+   x.refs.forEach((ref,i)=>sources.append(action('['+(i+1)+'] '+ref.title,async()=>{
+    try{
+     const item=await api('item',{id:ref.id});
+     if(item.rev!==ref.rev)throw Error('原资料已修改，请重新检索。');
+     $('answerModal').close();await openItem(ref.id,ref.pos,ref.rev);
+    }catch(e){if($('answerModal').open)$('archiveMessage').textContent=e.message;else notify(e.message)}
+   },'link')));
+   detail.append(sources);
+  }
+  $('answerModal').scrollTop=0;
+ }catch(e){if(seq===archiveSeq)$('archiveMessage').textContent=e.message}
+}
+
 function cloudReview(x,id,r){
  const v=x.review,box=elem('div','','cloudReview'),final=elem('div'),fields=[];
  r.dataset.review='yes';r.append(box);
@@ -823,7 +1061,7 @@ function cloudReview(x,id,r){
  box.append(elem('p','目标 · '+v.target+(v.codex?' · 新建单次只读问答，使用 ChatGPT 登录额度，不续接项目会话。':''),'muted'));
  if(!v.codex&&(!v.enabled||!state.cloud.ready))box.append(action('配置 DeepSeek',configure,'link'));
  let change=0,busy=false;
- function invalidate(){change++;final.replaceChildren()}
+ function invalidate(){change++;previewOpen=false;final.replaceChildren();privateOK.checked=false;refreshRefs()}
  function area(title,body,limit,check){
   const label=elem('label'),a=elem('textarea');
   if(check){label.append(check);check.onchange=invalidate}
@@ -854,41 +1092,84 @@ function cloudReview(x,id,r){
  if(!v.codex)box.append(controls,elem('p',thinking?'思考与正文共用额度。复杂证明可试 16384，长任务可选 32768。仅本次有效，预留金额会重新计算。':'仅本次有效。长文可试 4096 或 8192，预留金额会重新计算。','muted'));
  const question=area(' 问题 · L'+v.level,v.question,3000);
  if(v.excluded)box.append(elem('p','已排除 '+v.excluded+' 个仅限本机、失效或含敏感格式的片段。','muted'));
+ const withRefs=v.refs.length>0,plain=v.target.startsWith('http://');
+ const toolbar=elem('div','','row sourceBar'),count=elem('strong','','muted');
+ const defaults=elem('input'),privateOK=elem('input'),permission=elem('label','','privateOK');
+ defaults.type=privateOK.type='checkbox';privateOK.checked=false;
+ defaults.checked=state.answers.selectAll;
+ const pref=elem('label','','push');
+ pref.append(defaults,document.createTextNode(' 以后默认全选'));
+ const all=action('全选',()=>selectRefs(true),'link'),none=action('取消全选',()=>selectRefs(false),'link');
+ toolbar.append(count,all,none,pref);
+ if(withRefs)box.append(toolbar);
  const refs=v.refs.map(h=>{
-  const check=elem('input');check.type='checkbox';check.checked=false;fields.push(check);
+  const check=elem('input');check.type='checkbox';check.checked=defaults.checked;fields.push(check);
   return {check,input:area(' L'+h.level+' · '+h.title+'（标题仅供本地核对）',h.snippet,640,check)};
  });
+ function selectRefs(value){
+  refs.forEach(r=>r.check.checked=value);invalidate();
+ }
+ defaults.onchange=()=>{
+  if(defaults.checked)selectRefs(true);
+  return saveOption(defaults,'selectAll');
+ };
  const row=elem('div','','row'),local=action('用原问题在本机处理',()=>run(/^\/(?:auto|deep|cloud|codex)\s+\/(?:ask|chat)\s/i.test($('q').value.trim())?'auto':x.route,'local'));
- const preview=action('核对发送正文',async()=>{
-  if(busy||id!==serial)return;
-  invalidate();const version=change;
+ const quick=action('发送所选',()=>prepare(true),'primary');
+ const preview=action('核对发送正文',()=>prepare(false),withRefs?'':'primary');
+ let checking=false,previewOpen=false;
+ function refreshRefs(){
+  const n=refs.filter(r=>r.check.checked).length;
+  const personal=v.level===2||refs.some((r,i)=>r.check.checked&&v.refs[i].level===2);
+  count.textContent='已选 '+n+' / '+refs.length+' 个片段';
+  all.disabled=n===refs.length;none.disabled=!n;
+  permission.hidden=!personal||previewOpen;
+  quick.hidden=previewOpen;
+  quick.disabled=checking||busy||!n||(personal&&!privateOK.checked);
+  quick.textContent=(plain?'HTTP 明文发送':'发送所选')+'（'+n+'）';
+  preview.disabled=checking||busy;
+ }
+ privateOK.onchange=refreshRefs;
+ if(withRefs){
+  permission.append(privateOK,document.createTextNode(' 允许本次直接发送 L2 私人内容给 '+v.target));
+  box.append(elem('p',(plain?'HTTP 会明文传输密钥与正文。':'')+'直接发送到 '+v.target+' · '+v.model+(v.codex?' · 使用订阅额度。':' · 可能收费。')+'也可先预览完整请求。',plain?'warn':'muted'),permission);
+  row.append(quick);refreshRefs();
+ }
+ async function prepare(fast){
+  if(busy||checking||id!==serial||(fast&&quick.disabled))return;
+  previewOpen=false;
+  const approved=fast&&privateOK.checked;
+  final.replaceChildren();const version=++change;
   const selected=refs.flatMap((ref,index)=>ref.check.checked?[{index,text:ref.input.value}]:[]);
-  preview.disabled=true;
+  checking=true;refreshRefs();
   try{
    const quote=await api('cloud-quote',{draft:v.draft,question:question.value,selected,codexEffort:perTurn?.value,live:true,limit:cap?Number(cap.value):undefined,effort:thinking?.value||'none'});
    if(id!==serial||version!==change)return;
+   if(fast&&(quote.target!==v.target||quote.body.model!==v.model||!!quote.plain_http!==plain||
+       (quote.level===2&&!approved)||quote.level>2)){
+    throw Error('目标、模型或隐私级别有变化，请重新核对。');
+   }
    final.append(elem('h2','将发往 '+quote.target+' · L'+quote.level+(v.codex?' · 思考强度 '+effortName(quote.body.effort):'')),elem('pre',JSON.stringify(quote.body,null,2)),
     elem('p',v.codex?'Codex CLI 将在临时目录运行，CLI 可能附加系统上下文。占用你的 Codex 额度，不计入 DeepSeek 预算。':(quote.custom?'第三方按参考价估算，实际扣费可能不同。':'')+'预算预留 '+yuan(quote.amount)+' · 可用 '+yuan(quote.remaining)+' · 10 分钟内有效，实际以平台账单为准。'));
+   if(quote.plain_http)final.append(elem('p','HTTP 明文传输 · 网络中的其他人可能读取或篡改密钥、正文和回答。请确认目标地址可信。','warn'));
    if(!quote.ready){final.append(action('先配置密钥并启用云端',configure,'link'));return}
    if(!quote.allowed){final.append(elem('p','日或月预算不足，本次已拦截。','warn'));return}
-   const consent=elem('input');consent.type='checkbox';consent.checked=false;
-   const send=action(v.codex?'确认发送给 Codex · 使用订阅额度':quote.custom?'确认发送给中转站 · 可能收费':'确认发送给 DeepSeek · 可能收费',async()=>{
-    if(busy||id!==serial||version!==change||send.disabled)return;
-    busy=true;send.disabled=local.disabled=preview.disabled=true;fields.forEach(f=>f.disabled=true);
-    consent.disabled=true;send.textContent='已提交，请等待结果…';
-    const summary=elem('details'),brief=elem('summary','本次已核对的请求 · '+v.model+(v.codex?' · 思考强度 '+effortName(quote.body.effort):' · 上限 '+quote.body.max_tokens));
+   async function submit(privateApproved){
+    if(busy||id!==serial||version!==change||(quote.level===2&&!privateApproved))return;
+    busy=true;local.disabled=preview.disabled=true;fields.forEach(f=>f.disabled=true);
+    const summary=elem('details'),brief=elem('summary',(fast?'本次直接发送的请求 · ':'本次已核对的请求 · ')+v.model+(v.codex?' · 思考强度 '+effortName(quote.body.effort):' · 上限 '+quote.body.max_tokens));
     summary.append(brief,elem('pre',JSON.stringify(quote.body,null,2)));
     box.replaceChildren(summary,final);
     const live=progressView(final,v.model);if(v.codex)live.update({stage:'codex'});
-    const locked=['send','engine','mode','scope','webModel','webEffort','webDetect','knowledge','questionLevel','q','saveCloud','forgetCloud'];
+    const locked=['send','engine','mode','scope','webModel','webEffort','webDetect','knowledge','questionLevel','setQuestionDefault','resetQuestion','q','saveCloud','forgetCloud'];
     locked.forEach(k=>$(k).disabled=true);
     r.dataset.review='sent';final.scrollIntoView({block:'nearest'});
     try{
-     const y=await api('cloud-live',{ticket:quote.ticket,confirm:true,private:consent.checked},live.update);
+     const y=await api('cloud-live',{ticket:quote.ticket,confirm:true,acceptHttp:quote.plain_http===true,private:privateApproved},live.update);
      if(id!==serial)return;
      final.replaceChildren(elem('h2',y.cloud_model+' · 云端'+y.status+(y.fallback?' → '+y.model+' 本机回退':'')));
      if(y.warning)final.append(elem('p',y.warning,'warn'));
      if(y.answer)final.append(answerView(y.answer));
+     if(y.logNote)final.append(elem('p',y.logNote,'muted'));
      if(y.codex)final.append(elem('p','Codex CLI · 请求强度 '+effortName(y.effort)+' · '+(y.ms/1000).toFixed(1)+' 秒 · 使用情况以账号为准','muted'));
      else final.append(elem('p',(quote.custom?'中转参考估算 ':'云端记账 ')+yuan(y.amount)+' · '+usageLine(y)+' · 云端 '+(y.ms/1000).toFixed(1)+' 秒'+(y.local_ms!=null?' · 本机 '+(y.local_ms/1000).toFixed(1)+' 秒':''),'muted'));
      selected.forEach(({index},i)=>{
@@ -899,15 +1180,20 @@ function cloudReview(x,id,r){
      live.stop();locked.forEach(k=>$(k).disabled=false);
      if(!v.codex)try{drawCloud(await api('cloud-status'))}catch{}
     }
-   },'primary');
+   }
+   if(fast){await submit(approved);return}
+   previewOpen=true;
+   const consent=elem('input');consent.type='checkbox';consent.checked=false;
+   const send=action(v.codex?'确认发送给 Codex · 使用订阅额度':quote.plain_http?'确认通过 HTTP 明文发送 · 可能收费':quote.custom?'确认发送给中转站 · 可能收费':'确认发送给 DeepSeek · 可能收费',()=>submit(consent.checked),'primary');
    if(quote.level===2){
     const line=elem('label');line.append(consent,document.createTextNode(' 我确认本次允许将上述私人内容发送给 '+quote.target));
     final.append(line);send.disabled=true;consent.onchange=()=>{send.disabled=!consent.checked};
    }
+   if(withRefs)final.append(action('返回选择',invalidate,'link'));
    final.append(send);
   }catch(e){if(version===change)final.replaceChildren(elem('p',e.message,'warn'))}
-  finally{preview.disabled=false}
- },'primary');
+  finally{checking=false;refreshRefs()}
+ }
  row.append(preview,local);box.append(row,final);
 }
 
@@ -966,33 +1252,6 @@ async function loadCx(){
   item.append(buttons);box.append(item);
  }
 }
-async function cxSettings(op){
- const seq=++cxEngineSeq, mode=$('cxMode'), model=$('cxModel'), status=$('cxStatus');
- const controls=[mode,model,$('cxSave'),$('cxDetect')];
- if(op==='save'&&mode.value!=='off'){
-  if(!model.value){notify('请检测并选择本地模型。');return}
-  if(!confirm('用合成任务验证该模型并保存？今后的 Codex 路由可能将任务正文交给本机 11439 上的 Ollama。'))return;
- }
- clearCx();
- controls.forEach(x=>x.disabled=true);
- status.textContent=op==='save'?'验证并保存中…':op==='detect'?'检测中…':'读取中…';
- try{
-  const cfg=await api('cx-router',op==='save'?{confirm:true,mode:mode.value,model:model.value}:{});
-  if(seq!==cxEngineSeq)return;
-  const names=op==='detect'?(await api('models')).models.filter(x=>!/embed|bge-|e5-/i.test(x)):[];
-  if(seq!==cxEngineSeq)return;
-  const all=[...new Set([...names,...(cfg.model?[cfg.model]:[])])];
-  const pick=names.includes(cfg.model)?cfg.model:names.includes('qwen3:1.7b')?'qwen3:1.7b':names[0]||cfg.model;
-  options(model,all,'选择对话模型',pick);
-  mode.value=op==='detect'&&cfg.mode==='off'&&names.length?'hybrid':cfg.mode;
-  status.textContent=op==='detect'?'可选 '+names.length+' 个 · 保存后生效':
-    cfg.mode==='off'?'已设为离线':(cfg.mode==='hybrid'?'混合 · ':'优先 · ')+cfg.model;
- }catch(e){if(seq===cxEngineSeq)status.textContent='未更改 · '+e.message}
- finally{if(seq===cxEngineSeq)controls.forEach(x=>x.disabled=false)}
-}
-$('cxDetect').onclick=()=>cxSettings('detect');
-$('cxSave').onclick=()=>cxSettings('save');
-
 let agentSeq=0;
 $('agentLoad').onclick=()=>{loadCx();loadAgent()};
 async function loadAgent(change){
@@ -1012,6 +1271,25 @@ async function loadAgent(change){
     elem('small','≤ L'+x.level+' · '+x.budget+' 字 · 授权至 '+x.expires,'muted push'),
     button(x.enabled?'暂停':'恢复',x.enabled?'pause':'resume'),button('解绑','remove'));
   card.append(line,elem('p',x.path,'agentPath'));
+  if(x.valid){
+   const limits=elem('div','','row agentLimit'),level=elem('select');
+   level.setAttribute('aria-label','自动附加上限 · '+x.project);
+   for(let i=0;i<=2;i++)level.add(new Option('最高 '+levelText[i],String(i)));
+   level.value=String(x.level);
+   const update=action('保存上限',async()=>{
+    const next=Number(level.value),more=next>x.level;
+    if(next===x.level)return;
+    if(more&&!confirm('将「'+x.project+'」的自动附加上限由 L'+x.level+' 提高到 L'+next+'？\n'+x.path+'\n命中的摘录可能随任务进入 Codex 云端，无需逐轮确认。仅更改此目录。'))return;
+    update.disabled=level.disabled=true;
+    try{
+     await loadAgent({op:'level',path:x.path,gid:x.gid,previous:x.level,level:next,confirm:true,allowMore:more});
+     notify('此目录的自动附加上限已更新。');
+    }finally{level.disabled=false;update.disabled=Number(level.value)===x.level}
+   });
+   update.disabled=true;level.onchange=()=>{update.disabled=Number(level.value)===x.level};
+   limits.append(elem('span','自动附加上限','muted'),level,update);
+   card.append(limits);
+  }
   if(x.enabled&&x.valid){
    const input=elem('input'),output=elem('div','','agentPreview');
    input.placeholder='模拟一句任务，例如「继续上次的工作」';input.maxLength=6000;

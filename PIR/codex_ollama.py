@@ -19,12 +19,17 @@ unsure：没有足够信息，例如只说“继续”。以全部要求中最�
 只返回一个 JSON 对象，例如 {"tier":"standard"}。"""
 
 def settings(store):
-    with store.connect() as db:
-        row=db.execute("SELECT v FROM config WHERE k='codex_router'").fetchone()
+    with store.connect() as db:return read_config(db)
+
+def read_config(db):
+    row=db.execute("SELECT v FROM config WHERE k='codex_router'").fetchone()
     if row:
         try:
             cfg=json.loads(row[0])
             if cfg['mode'] in MODES and isinstance(cfg['model'],str):
+                if cfg.get('follow') is True and cfg['mode']!='off':
+                    from vault import Vault
+                    return dict(mode=cfg['mode'],model=Vault.config(db)['answer'],follow=True)
                 return dict(mode=cfg['mode'],model=cfg['model'])
         except (KeyError,ValueError,TypeError):pass
     return dict(mode='off',model='')
@@ -54,11 +59,13 @@ def predict(model,text,timeout=12):
     except (ValueError,KeyError,AttributeError,TypeError,RecursionError):
         raise router.ModelError('分类格式不符') from None
 
+def validate_model(name):
+    predict(name,'请为一个日期解析函数补上单元测试。',timeout=75)
+
 def configure(store,mode,name):
     if mode not in ('off','hybrid','model'):raise ValueError('未知路由策略。')
     name='' if mode=='off' else field(name,150)
-    if name:
-        predict(name,'请为一个日期解析函数补上单元测试。',timeout=75)
+    if name:validate_model(name)
     cfg=dict(mode=mode,model=name)
     with store.connect(True) as db:
         db.execute("INSERT OR REPLACE INTO config VALUES('codex_router',?)",(json.dumps(cfg),))
@@ -70,7 +77,7 @@ def decide(store,text,config=None,progress=None):
     cfg=settings(store) if config is None else config
     mode,model=cfg['mode'],cfg['model']
     info=dict(tier=base,baseline=base,reason=reason,source='offline',model='',ms=0,guess='')
-    if base=='local' or mode=='off':return info
+    if base=='local' or mode=='off' or not model:return info
     if len(text.encode('utf8'))>3000:
         info['reason']='长输入保留离线判断，避免截断'
         return info

@@ -1,7 +1,7 @@
 """Explicit message boundaries for line-oriented terminals, including Windows conhost."""
 import re
 
-IDLE={'/new','/exit','/quit','/help','/models','/status','/resume'}
+IDLE={'/workspace','/permissions','/new','/exit','/quit','/help','/models','/status','/resume'}
 LIMIT=6200  # Body is separately validated against 6000 characters.
 RESERVED=('/send','/cancel')
 
@@ -14,7 +14,7 @@ def parse_message(text):
     if not text.strip():return '',False,None
     candidate=text.lstrip(' \t')
     if not candidate.startswith('/'):return text,False,None
-    match=re.match(r'^/(light|standard|deep|preview)(?:[ \t]|\n)',candidate)
+    match=re.match(r'^/(light|standard|deep|ultra|preview)(?:[ \t]|\n)',candidate)
     if not match:raise ValueError('命令未知或缺少正文，请查看 /help。')
     op=match[1]
     return candidate[match.end():],op=='preview',None if op=='preview' else op
@@ -55,7 +55,7 @@ class Composer:
         if not self.lines:
             cmd=line.strip()
             if not cmd:return None
-            if cmd in IDLE or cmd.startswith('/map '):return cmd
+            if cmd in IDLE or cmd.split()[0] in ('/map','/provider','/config','/save','/effort','/backup','/test-models','/login','/color','/models'):return cmd
             if cmd in ('/multi','/single'):
                 self.single=cmd=='/single'
                 self.show('单行模式 · 回车立即提交。粘贴多行前请先输入 /multi。' if self.single

@@ -155,3 +155,23 @@ def invoke(body,report=None):
         raise ValueError('Codex CLI 本机调用失败，未重试。') from None
     return dict(model=model,cloud_model=model,answer=answer,status='完成',fallback=False,
                 codex=True,warning='',ms=round((time.monotonic()-start)*1000))
+
+
+def catalog_view(store):
+    models=catalog()
+    info=getattr(models,'info',{})
+    tiers=[]
+    for tier in codex_auto.TIERS:
+        try:
+            try:
+                name,_=codex_auto.choose(store,models,tier)
+            except ValueError:
+                if (store.path.parent/'codex-tiers.json').exists():raise
+                name,_=cli.select(tier,models)
+            entry=next(m for m in models if m['name']==name)
+            effort=next((e for e in PREFER[tier] if e in entry['efforts']),'默认')
+            note=' · 已绑定' if codex_auto.pinned(store,tier) else ''
+            text=f'{name} / {effort}{note}'
+        except ValueError as e:text=str(e)
+        tiers.append(cli.LABELS[tier]+'  '+text)
+    return dict(models=models,info=info,tiers=tiers)

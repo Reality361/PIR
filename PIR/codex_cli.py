@@ -109,18 +109,27 @@ def codex_command():
         return [exe] if exe else []
     # Avoid cmd.exe or a .cmd shim ever parsing a task as shell syntax.
     env=os.environ.get('PATH','').split(os.pathsep)
-    roots=[Path(os.environ.get('LOCALAPPDATA',''))/'Programs/OpenAI/Codex/bin']
-    roots.extend(Path(d.strip('"')) for d in env)
-    roots=[p for p in roots if p.is_absolute()]
-    for p in roots:
-        if (p/'codex.exe').is_file():return [str(p/'codex.exe')]
+    roots=[Path(d.strip('"')) for d in env]
+    local=os.environ.get('LOCALAPPDATA')
+    if local:roots.append(Path(local)/'Programs/OpenAI/Codex/bin')
+    return windows_command([p for p in roots if p.is_absolute()])
+
+def windows_command(roots):
+    # Preserve PATH order across npm and standalone installs without executing shims.
     node=next((p/'node.exe' for p in roots if (p/'node.exe').is_file()),None)
     for p in roots:
+        if (p/'codex.exe').is_file():return [str(p/'codex.exe')]
         js=p/'node_modules/@openai/codex/bin/codex.js'
-        if node and js.is_file():return [str(node),str(js)]
+        if node and js.is_file() and any((p/f'codex.{ext}').is_file() for ext in ('cmd','ps1')):
+            return [str(p/'node.exe' if (p/'node.exe').is_file() else node),str(js)]
     return []
 
 def catalog(cmd,work,timeout=15,*,env=None):
+    import picker
+    rpc=rpc_catalog(cmd,work,timeout,env=env)
+    return picker.discover(cmd,work,rpc,env,workbench='forced_login_method="chatgpt"' in cmd)
+
+def rpc_catalog(cmd,work,timeout=15,*,env=None):
     """Ask only for picker-visible models. No turn/start, prompt or auth/token read."""
     proc=subprocess.Popen([*cmd,'app-server'],cwd=work,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL)
@@ -136,7 +145,7 @@ def catalog(cmd,work,timeout=15,*,env=None):
                 if msg.get('id')==ident and 'method' not in msg:return msg['result']
             raise ValueError
         try:
-            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.1')))
+            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.7')))
             send(dict(method='initialized'))
             data=[]
             cursor=None
@@ -164,20 +173,27 @@ def catalog(cmd,work,timeout=15,*,env=None):
 def normalize(data):
     out={}
     for x in data:
+        if not isinstance(x,dict):continue
         name=x.get('model') or x.get('id')
         if x.get('hidden') or not isinstance(name,str) or not MODEL.fullmatch(name):continue
         supported=[e.get('reasoningEffort') for e in (x.get('supportedReasoningEfforts') or []) if isinstance(e,dict)]
         out[name]=dict(name=name,default=bool(x.get('isDefault')),efforts=[e for e in EFFORTS if e in supported])
     return list(out.values())
 
+FAMILIES={'light':('mini','luna','sol'),'standard':('sol',),'deep':('astra',)}
+def generation(m):
+    # Compare major/minor numerically. Ties retain the provider's picker order.
+    v=re.search(r'(?:^|[/:-])gpt-(\d{1,5})(?:\.(\d{1,5}))?(?=-|$)',m['name'].lower())
+    return (int(v[1]),int(v[2] or 0)) if v else (-1,-1)
+
 def select(tier,models,pins=None):
     if tier not in ('light','standard','deep') or not models:return '',''
     pinned=(pins or {}).get(tier)
     chosen=next((m for m in models if m['name']==pinned),None)
-    tags={'light':['mini','sol'],'standard':['sol'],'deep':['astra']}[tier]
+    tags=FAMILIES[tier]
     for tag in tags:
         if chosen:break
-        chosen=next((m for m in models if tag in re.split(r'[-./:]',m['name'].lower())),None)
+        chosen=max((m for m in models if tag in re.split(r'[-./:]',m['name'].lower())),key=generation,default=None)
     chosen=chosen or next((m for m in models if m['default']),models[0])
     preferred={'light':['low','minimal','medium'],'standard':['medium','low','high'],'deep':['high','medium','xhigh']}[tier]
     return chosen['name'],next((e for e in preferred if e in chosen['efforts']),'')

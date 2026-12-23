@@ -1,4 +1,4 @@
-"""PIR 0.8.1. Local process, browser console, session-scoped API."""
+"""PIR 0.8.7. Local process, browser console, session-scoped API."""
 import argparse
 import http.server
 import json
@@ -18,6 +18,8 @@ import router
 import semantic
 import memories
 import access
+import answer_log
+import workbench_settings as worksettings
 
 
 def dispatch(store, action, data):
@@ -25,9 +27,16 @@ def dispatch(store, action, data):
         raise ValueError('请求格式有误。')
     if action in ('doc-preview','doc-import'):
         import documents
+        if action=='doc-import' and 'privacy' not in data:
+            data=dict(data,privacy=worksettings.privacy(store)['importLevel'])
         return documents.preview(data) if action=='doc-preview' else documents.commit(store,data)
+    if action=='privacy-defaults':return worksettings.privacy(store,data)
+    if action=='ollama-catalog':return worksettings.catalog()
+    if action=='local-roles':
+        return worksettings.configure(store,data) if data else worksettings.current(store)
+    if action.startswith('answers-'):return answer_log.dispatch(store,action,data)
     if action == 'state':
-        return dict(items=store.list(),config=store.settings(),day=today(),path=str(store.path),index=semantic.status(store),cloud=store.cloud.status())
+        return dict(defaults=worksettings.privacy(store),roles=worksettings.current(store),answers=answer_log.read(store),items=store.list(),config=store.settings(),day=today(),path=str(store.path),index=semantic.status(store),cloud=store.cloud.status())
     if action=='cloud-status':return store.cloud.status()
     if action=='cloud-configure' and data.get('confirm') is True:return store.cloud.configure(data)
     if action=='cloud-quote':return store.cloud.quote(data)
@@ -53,7 +62,7 @@ def dispatch(store, action, data):
         return automation.simulate(store,data)
     if action=='cx-models':
         import codex_workbench
-        return dict(models=codex_workbench.catalog())
+        return codex_workbench.catalog_view(store)
     if action=='cx-router':
         import codex_ollama
         if data.get('confirm') is True:
@@ -97,7 +106,11 @@ def dispatch(store, action, data):
     if action == 'query':
         return store.cloud.run(data)
     if action == 'save' and data.get('confirm') is True:
-        return memories.commit(store,data.get('item'),data.get('resolution',''),data.get('expected'))
+        item=data.get('item')
+        if isinstance(item,dict) and 'privacy' not in item and item.get('kind') in ('doc','memory'):
+            value=store.get(item['id'])['privacy'] if item.get('id') else worksettings.privacy(store)[item['kind']]
+            item=dict(item,privacy=value)
+        return memories.commit(store,item,data.get('resolution',''),data.get('expected'))
     if action == 'delete' and data.get('confirm') is True:
         store.delete(data.get('id'),data.get('rev'))
         return {}
@@ -288,23 +301,23 @@ def main():
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_dialog')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.1 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.7 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_automation:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_auto')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.1 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.7 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_mcp:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_mcp_args')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.1 | MCP OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.7 | MCP OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.test:
         import unittest, test_pir, test_v2, test_v3, test_v4, test_live
-        suite=unittest.defaultTestLoader.loadTestsFromNames(['test_pir','test_v2','test_v3','test_v4','test_live','test_codex','test_router_model','test_mcp_args','test_auto','test_codex_auto','test_dialog','test_documents','test_workbench','test_effort'])
+        suite=unittest.defaultTestLoader.loadTestsFromNames(['test_pir','test_v2','test_v3','test_v4','test_live','test_codex','test_router_model','test_mcp_args','test_auto','test_codex_auto','test_dialog','test_documents','test_workbench','test_effort','test_http_relay','test_answers','test_settings','test_picker','test_center','test_permissions'])
         raise SystemExit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
         return
     if args.check_model:
@@ -348,7 +361,7 @@ def main():
     if args.use_model:
         try:
             print(router.configure(store,dict(embed=store.settings()['embed'],answer=args.use_model)))
-        except router.ModelError as e:
+        except (router.ModelError,ValueError) as e:
             raise SystemExit(str(e)) from None
         return
     if args.query:
@@ -357,7 +370,7 @@ def main():
         return
     with server(store,args.port) as srv:
         url=f'http://127.0.0.1:{srv.server_port}/?run={srv.launch}#{srv.key}'
-        print('PIR 0.8.1 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
+        print('PIR 0.8.7 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
         if not args.no_browser:
             threading.Timer(.3,webbrowser.open,args=(url,)).start()
         try:

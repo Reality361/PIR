@@ -133,6 +133,9 @@ class Vault:
                 CREATE TABLE IF NOT EXISTS pir_privacy(id TEXT PRIMARY KEY,level INTEGER NOT NULL CHECK(level BETWEEN 0 AND 3));
                 CREATE TRIGGER IF NOT EXISTS pir_drop_privacy AFTER DELETE ON item
                     BEGIN DELETE FROM pir_privacy WHERE id=OLD.id; END;
+                CREATE TABLE IF NOT EXISTS pir_answers(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, stamp TEXT, project TEXT, question TEXT, answer TEXT,
+                    model TEXT, engine TEXT, route TEXT, level INTEGER, status TEXT, refs TEXT);
                 CREATE TABLE IF NOT EXISTS pir_usage(id INTEGER PRIMARY KEY,day TEXT,stamp TEXT,model TEXT,
                     amount INTEGER,input INTEGER,output INTEGER,elapsed INTEGER,status TEXT);
                 CREATE TABLE IF NOT EXISTS pir_cloud_detail(
@@ -167,10 +170,14 @@ class Vault:
             if new is not None:
                 cfg=dict(router='',answer='',embed='',fingerprint='',dim=0)
                 cfg.update(new)
-                if self.config(db)['fingerprint']!=cfg['fingerprint']:
-                    db.execute('DELETE FROM pir_vector')
-                db.execute("INSERT OR REPLACE INTO config VALUES ('pir2',?)", (json.dumps(cfg),))
+                self.write_config(db,cfg)
             return self.config(db)
+
+    @staticmethod
+    def write_config(db,cfg):
+        if Vault.config(db)['fingerprint']!=cfg['fingerprint']:
+            db.execute('DELETE FROM pir_vector')
+        db.execute("INSERT OR REPLACE INTO config VALUES ('pir2',?)", (json.dumps(cfg),))
 
     def correction(self, scope, question):
         with self.connect() as db:

@@ -27,19 +27,26 @@ def workdir(store):
     if not requested:return None
     return Path(automation.canonical(requested))
 
-def choose(store,models,tier):
-    if not models:raise ValueError('无法读取 Codex 模型列表。请在目标目录检查 codex 登录和 /model。')
+def read_pins(store):
     path=store.path.parent/'codex-tiers.json'
     try:
         pins=json.loads(path.read_text(encoding='utf-8-sig')) if path.exists() else {}
     except (ValueError,OSError):raise ValueError('请检查 data/codex-tiers.json。') from None
     if not isinstance(pins,dict):raise ValueError('档位配置应为 JSON 对象。')
+    return pins
+
+def pinned(store,tier):
+    return tier in read_pins(store)
+
+def choose(store,models,tier):
+    if not models:raise ValueError('无法读取 Codex 模型列表。请在目标目录检查 codex 登录和 /model。')
+    pins=read_pins(store)
     if tier in pins and not any(x['name']==pins[tier] for x in models):
         raise ValueError('该档已绑定的模型不在当前可见列表中，请用 Codex.cmd 的 M 菜单重新绑定。')
     name,effort=cli.select(tier,models,pins)
     if not name:raise ValueError('当前档位未找到可用模型。')
     # A missing family must not silently route to an unrelated and possibly costly default.
-    families={'light':{'sol','mini'},'standard':{'sol'},'deep':{'astra'}}
+    families={k:set(v) for k,v in cli.FAMILIES.items()}
     if tier not in pins and not families[tier].intersection(re.split('[-./:]',name.lower())):
         raise ValueError('没有自动匹配到此档的模型。请用 Codex.cmd 的 M 菜单绑定当前可见模型。')
     return name,effort
