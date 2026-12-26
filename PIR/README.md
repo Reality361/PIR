@@ -24,6 +24,8 @@ Select a project in **Search scope** to narrow retrieval. **Smart search** can c
 
 The Ollama launchers share port 11439 and the models folder. If a compatible server is already running, reuse it. Stop the original server before launching another download setup.
 
+**Router-Model.cmd** runs independently of **Start.cmd**. **Dialog-Codex.cmd**, **Auto-Codex.cmd** and **Automation.cmd** accept `--standalone` and select it automatically when the PIR library is unavailable. Standalone mode uses its own routing settings and bookmarks, skips PIR hooks and MCP access, and falls back to local rules when the routing model is unavailable. In this mode **Automation.cmd** runs the one-prompt Codex handoff. With a PIR library it opens the existing hook setup.
+
 ## Dialog-Codex
 
 Enter inserts a new line. Type `/send` alone to submit the entire draft. Use `/cancel` to discard it, `/single` for immediate submission and `/multi` to restore multiline input. Ctrl+C requests interruption during generation.
@@ -42,15 +44,25 @@ Enter inserts a new line. Type `/send` alone to submit the entire draft. Use `/c
 | `/status`, `/permissions` | Inspect the session, working folder and approvals. |
 | `/workspace` | Confirm a new session with write access in the displayed working directory. |
 | `/new`, `/resume` | Start fresh or resume the last saved thread for this folder and provider. |
+| `/threads`, `/threads next`, `/threads archived` | List conversations, show another page or list archived conversations in the active Codex profile. |
+| `/switch ID` | Resume a conversation by ID and use its working folder. Use `/provider` first if it belongs to another provider profile. |
+| `/attach PATHS`, `/paste` | Queue files by path or read copied files, paths or an image from the Windows clipboard. |
+| `/attachments`, `/detach` | View or clear attachments for the current draft. |
 | `/color`, `/help`, `/exit` | Toggle colors, list commands or quit. |
 
 **Codex-Config.cmd** opens the setup wizard. For a custom provider, supply the Responses base URL and the environment variable name holding the key. Never paste a secret in a model ID or command. Manual entries do not guarantee provider access. Session token totals can include earlier turns and tool context.
+
+Drag files onto the terminal and press Enter, or run `/paste` after copying files or taking a screenshot. Add a message and type `/send` to submit. Image attachments use Codex image input and require a model that supports images. Other files are passed as local paths and are read under the active Codex permissions.
 
 ## Memory and access
 
 New questions, individual records and new folder limits default to L2. Bulk imports default to L3. Change these in **Models & data**. Existing records keep their levels. Review extracted memories before saving. For competing facts, check the topic and effective dates before replacing an older record.
 
 **Connect-Codex.cmd** creates a project grant. Restart Codex, check `/mcp` and try `pir_status`. Use `pir_context` for short project context or `pir_recall` for memories. **Automation.cmd** links a trusted folder. Inspect both hooks with `/hooks`. Include `#no-pir` to skip automation for a turn. Pausing automation does not revoke an MCP grant.
+
+Clients with proposal access can supply any `project` name to `pir_propose_memory`. Omit it to use the grant project. In **Codex → Memory inbox**, use **Save draft** to keep edits pending or **Approve and save** to add the memory to the library. Use **Memories** to filter by project, category, privacy or validity and to sort records. Click a record to edit it and use Ctrl+Enter to save. Ctrl+Enter in the inbox saves a draft.
+
+In **Models & data → External clients → Manage access**, enable **Permanent memory changes** for a grant to let Codex list, read, create, update and delete L0–L2 memories across projects. Codex must report each actual change with the project, title, record ID and operation ID, and report failures accurately. View and undo operations in **Codex → Permanent memory changes**. Undo checks the current record before restoring it. If later Codex changes affected the same memory, undo them from newest to oldest. Disable permanent changes from the same access panel at any time.
 
 L0–L2 can be visible to authorized clients. L2 requires separate approval for cloud answers in the Router. Enabled automation may send matching excerpts without asking on every turn. L3 is excluded from PIR cloud sharing and MCP reads. These controls do not limit independent access granted to Codex outside PIR.
 

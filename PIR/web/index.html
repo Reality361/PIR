@@ -40,7 +40,14 @@
 <div id="timePane" hidden><div class="row"><label>Memories active on this date <input type="date" id="asOf"></label><button id="showTime">View</button></div>
 <p class="muted">Filter by effective dates. Open a record to view earlier revisions.</p></div>
 <div id="labOut" aria-live="polite"></div>
-</div></div><div class="row tools"><input id="filter" placeholder="Filter by title, project or source" aria-label="Filter records"><select id="importLevel" class="push" aria-label="Import privacy"><option value="0">Import L0 · Public</option><option value="1">Import L1 · General</option><option value="2">Import L2 · Private</option><option value="3" selected>Import L3 · Local only</option></select><button id="import">Import documents</button><button id="new" class="primary">Add</button></div><p class="muted" id="listIntro"></p><div class="box" id="list"></div></section>
+</div></div><div class="row tools"><input id="filter" placeholder="Filter by title, project or source" aria-label="Filter records"><select id="importLevel" class="push" aria-label="Import privacy"><option value="0">Import L0 · Public</option><option value="1">Import L1 · General</option><option value="2">Import L2 · Private</option><option value="3" selected>Import L3 · Local only</option></select><button id="import">Import documents</button><button id="new" class="primary">Add</button></div>
+<div class="row tools" id="memoryFilters" hidden>
+<select id="filterCategory" aria-label="Memory category"><option value="">All categories</option><option value="偏好">Preference</option><option value="事实">Fact</option><option value="项目">Project</option><option value="决定">Decision</option><option value="其他">Other</option></select>
+<select id="filterPrivacy" aria-label="Memory privacy"><option value="">All privacy levels</option><option value="0">L0</option><option value="1">L1</option><option value="2">L2</option><option value="3">L3</option></select>
+<select id="filterValidity" aria-label="Memory status"><option value="">All statuses</option><option value="active">Active</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="superseded">Superseded</option></select>
+<select id="memorySort" aria-label="Sort memories"><option value="recent">Recently edited</option><option value="title">Title</option><option value="oldest">Oldest edited</option></select>
+<button id="clearMemoryFilters" class="link">Clear filters</button></div>
+<p class="muted" id="listIntro"></p><div class="box" id="list"></div></section>
 <section id="cx" hidden>
 <div class="box cxEngine agent">
 <div class="row"><h2>Dynamic chat</h2><span class="tag">One thread · routing per turn</span></div>
@@ -68,6 +75,8 @@
 <div class="box"><div class="row"><h2>Memory inbox</h2><button id="cxLoad" class="link push">Refresh</button></div>
 <p class="muted">Only authorized clients can propose memories. Review and save to enable retrieval.</p>
 <div id="cxPending"></div></div>
+<div class="box"><div class="row"><h2>Permanent memory changes</h2><button id="memoryLogLoad" class="link push">Refresh</button></div>
+<div id="memoryLog"></div><button id="memoryLogMore" class="link" hidden>Load earlier changes</button></div>
 <div class="box"><div class="row"><h2>Connect local Codex</h2><span class="tag">Ollama optional</span></div>
 <ol><li>Run <b>Connect-Codex.cmd</b> and choose a project.</li><li>Restart Codex and check access with <b>/mcp</b>.</li><li>Run <b>Codex.cmd</b> for manual confirmation. In a project folder, use <b>Preview-Codex.cmd</b> to check routing or <b>Auto-Codex.cmd</b> to send the first task automatically.</li></ol>
 <button class="link" id="cxGrants">Access & manual setup →</button></div>
@@ -145,7 +154,9 @@
 <label>Project access<select id="grantProject"></select></label>
 <label>Scope<select id="grantKind"><option value="doc">Documents only</option><option value="memory">Active memories only</option><option value="both">Documents and memories</option></select></label>
 <label>Expires (inclusive)<input id="grantDate" type="date"></label></div>
-<label class="check"><input type="checkbox" id="canOffer">Allow memory proposals (requires memory access and review)</label><div class="row spaced"><button class="primary" id="grantBtn">Grant read access</button></div>
+<label class="check"><input type="checkbox" id="canOffer">Allow proposals for any project, subject to review</label>
+<label class="check"><input type="checkbox" id="canWriteMemory">Allow permanent memory changes across all projects (L0–L2)</label>
+<div class="row spaced"><button class="primary" id="grantBtn">Grant read access</button></div>
 <div id="configArea" hidden><p>This configuration contains a secret and is shown once. Add it to your personal client settings. Never share or commit it.</p>
 <select id="clientType" aria-label="Client format"><option value="codex">Codex · config.toml</option><option value="vscode">VS Code · mcp.json</option><option value="standard">Claude Desktop etc. · mcpServers</option></select>
 <textarea id="configText" readonly rows="8" spellcheck="false" aria-label="Private configuration"></textarea>
@@ -184,7 +195,7 @@
 <button id="notePreview" class="link">Preview Markdown and math</button><div id="noteView" hidden></div>
 <div id="review" hidden></div>
 <details id="historyBox" hidden><summary>Revision history</summary><div id="revisions"></div></details>
-<p id="editHint" class="muted"></p><div class="row"><button class="danger" id="delete">Delete</button><button class="push primary" id="save">Save</button></div>
+<p id="editHint" class="muted"></p><div class="row"><button class="danger" id="delete">Delete</button><button class="push" id="saveDraft" hidden>Save draft</button><button class="primary" id="save">Save</button></div>
 <div id="err" role="alert"></div></dialog>
 <dialog id="docPreview" aria-labelledby="docHeading">
 <h2 id="docHeading">Import knowledge</h2>

@@ -363,7 +363,7 @@ function render(){
  for(const n of ['home','records','setup','cx'])$(n).hidden=n!==(['doc','memory'].includes(tab)?'records':tab);
  if(!state||tab==='setup')return;
  if(tab==='cx'){
-  loadCx();loadAgent();
+  loadCx();loadAgent();loadMemoryLog();
   const seq=++cxEngineSeq;
   api('local-roles').then(cfg=>{
    if(seq!==cxEngineSeq)return;
@@ -380,11 +380,18 @@ function render(){
  const home=tab==='home',doc=tab==='doc';
  const host=$(home?'recent':'list');host.replaceChildren();
  const key=$('filter').value.trim().toLowerCase();
- const rows=home?items.slice(0,4):items.filter(x=>x.kind===tab&&[x.title,x.project,x.source,x.category,categoryName(x.category)].join(' ').toLowerCase().includes(key));
+ const memory=tab==='memory',category=$('filterCategory').value,privacy=$('filterPrivacy').value,validity=$('filterValidity').value;
+ const status=x=>x.voided?'superseded':x.starts>state.day?'scheduled':x.expires&&x.expires<state.day?'expired':'active';
+ const rows=home?items.slice(0,4):items.filter(x=>x.kind===tab&&
+  [x.title,x.project,x.source,x.category,categoryName(x.category),x.slot,topicName(x.slot||'')].join(' ').toLowerCase().includes(key)&&
+  (!memory||((!category||x.category===category)&&(!privacy||String(x.privacy)===privacy)&&(!validity||status(x)===validity))));
+ $('memoryFilters').hidden=!memory;
+ if(memory&&$('memorySort').value==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
+ if(memory&&$('memorySort').value==='oldest')rows.reverse();
  $('importLevel').hidden=$('import').hidden=!doc;$('new').textContent=doc?'New note':'New memory';
- $('listIntro').textContent=doc?'Supports DOCX, XLSX, PPTX, CSV, TSV, Markdown and TXT. Preview locally, then choose what to save.':'Only confirmed items are written. Expired memories remain here, Excluded from search.';
+ $('listIntro').textContent=doc?'Supports DOCX, XLSX, PPTX, CSV, TSV, Markdown and TXT. Preview locally, then choose what to save.':rows.length+' of '+items.filter(x=>x.kind==='memory').length+' memories in this scope';
  if(!rows.length){
-  const empty=elem('div','','empty');empty.append(elem('p',key&&!home?'No matching records':'No records yet'));
+  const empty=elem('div','','empty');empty.append(elem('p',!home&&(key||memory&&(category||privacy||validity))?'No matching records':'No records yet'));
   if(home||doc){
    const b=elem('button','Import a document or spreadsheet','link');b.onclick=()=>$('files').click();empty.append(b);
    if(home)empty.append(elem('p','Try the Save a preference example above.','muted'));
@@ -398,6 +405,11 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.ta
 $('goSetup').onclick=()=>go('setup');
 $('scope').onchange=()=>{clearResults();clearLab();$('sourceDoc').value='';render()};
 $('filter').oninput=render;
+const memoryFilters=['filterCategory','filterPrivacy','filterValidity','memorySort'];
+memoryFilters.forEach(id=>$(id).onchange=render);
+$('clearMemoryFilters').onclick=()=>{
+ $('filter').value='';memoryFilters.forEach(id=>$(id).selectedIndex=0);render();
+};
 $('addDoc').onclick=()=>edit({kind:'doc'});
 $('new').onclick=()=>edit({kind:tab});
 async function openItem(id,pos,rev){
@@ -422,18 +434,23 @@ function edit(x){
  closePreview();
  reviewing=null;current=x;
  const minimum=state.defaults[x.kind]??2;
- const level=x.id?(x.privacy??2):Math.max(minimum,x.privacy??minimum);
+ const level=x.id||x.proposalRev>0?(x.privacy??2):Math.max(minimum,x.privacy??minimum);
  $('itemLevel').value=String(level);const mem=x.kind==='memory';
  $('starts').value=x.starts??state.day;$('slot').value=topicName(x.slot||'');
  $('temporal').hidden=!mem;$('review').hidden=true;$('review').replaceChildren();
  $('historyBox').open=false;$('historyBox').hidden=!mem||!x.id;$('revisions').replaceChildren();
- $('err').textContent='';$('editorTitle').textContent=(x.id?'Edit ':'Add ')+(mem?'memory':'document');
+ $('err').textContent='';$('editorTitle').textContent=x.proposal?'Review memory proposal':(x.id?'Edit ':'Add ')+(mem?'memory':'document');
  $('name').value=x.title||'';$('body').maxLength=mem?3000:500000;$('body').value=x.body||'';
  $('project').value=x.project||$('scope').value||defaultProject();$('source').value=x.source||'Manual entry';
  $('memFields').hidden=!mem;$('category').value=x.category||'事实';$('expires').value=x.expires||'';
  $('delete').hidden=!x.id;
+ $('saveDraft').hidden=!x.proposal;
+ $('save').textContent=x.proposal?'Approve and save':'Save';
+ $('save').classList.toggle('push',!x.proposal);
  $('editHint').textContent=x.id?'Saving replaces the original, and rebuilds its index.':mem?'Unconfirmed draft. Closing discards changes.':'Enter text or paste Markdown, Searchable after saving.';
+ if(x.proposal)$('editHint').textContent='Save draft to keep your edits in the inbox, or approve to add the memory to the library.';
  if(!$('editor').open)$('editor').showModal();
+ $('name').focus();
 }
 $('close').onclick=()=>$('editor').close();
 async function mutation(button,action,data){
@@ -455,6 +472,19 @@ async function mutation(button,action,data){
  }finally{button.dataset.busy='';button.disabled=false}
 }
 $('save').onclick=()=>mutation($('save'),'save',{item:editorData()});
+$('saveDraft').onclick=async()=>{
+ const button=$('saveDraft');button.disabled=true;$('err').textContent='';
+ try{
+  await api('cx-save-draft',{item:editorData(),confirm:true});
+  $('editor').close();await loadCx();notify('Draft saved in the inbox');
+ }catch(error){$('err').textContent=error.message}
+ finally{button.disabled=false}
+};
+$('editor').addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){
+  e.preventDefault();$(current?.proposal?'saveDraft':'save').click();
+ }
+});
 $('delete').onclick=()=>{
  if(confirm('Permanently delete ‘'+current.title+'’, all revisions and indexes? Existing backups remain unchanged.'))
  return mutation($('delete'),'delete',{id:current.id,rev:current.rev});
@@ -803,7 +833,7 @@ function clearConfig(){
  configSet=null;$('configArea').hidden=true;$('configText').value='';
 }
 function resetManagement(){
- $('canOffer').checked=false;$('canOffer').onchange();grantSeq++;clearConfig();$('manageArea').hidden=true;$('grants').replaceChildren();
+ $('canOffer').checked=false;$('canWriteMemory').checked=false;$('canOffer').onchange();grantSeq++;clearConfig();$('manageArea').hidden=true;$('grants').replaceChildren();
 }
 async function loadGrants(){
  const seq=++grantSeq;
@@ -812,8 +842,15 @@ async function loadGrants(){
  if(!grants.length)list.append(elem('p','No client access yet.','muted'));
  for(const g of grants){
   const row=elem('div','','choice'),desc=elem('div',g.label+' · pir_'+g.id.slice(0,8));
-  desc.append(elem('small',[g.project,scopeLabels[g.scope]+(g.propose?' · Proposals enabled':''),g.expires<state.day?'Expired':'Until '+g.expires].join(' · ')));
-  row.append(desc,action('Revoke',async()=>{
+  desc.append(elem('small',[g.project,scopeLabels[g.scope]+(g.propose?' · Proposals enabled':'')+(g.writable?' · Permanent memory changes across projects':''),g.expires<state.day?'Expired':'Until '+g.expires].join(' · ')));
+  row.append(desc);
+  if(g.writable||(g.scope!=='doc'&&g.expires>=state.day)){
+   row.append(action(g.writable?'Disable permanent changes':'Enable permanent changes',async()=>{
+    if(!g.writable&&!confirm('Allow '+g.label+' to list, create, edit and delete L0–L2 memories across all projects?'))return;
+    await api('grant-memory-write',{id:g.id,enabled:!g.writable,confirm:true});await loadGrants();
+   }));
+  }
+  row.append(action('Revoke',async()=>{
    if(!confirm('Revoke and delete pending proposals? Previously shared content cannot be recalled.'))return;
    await api('revoke',{id:g.id,confirm:true});clearConfig();await loadGrants();
   },'danger'));list.append(row);
@@ -828,17 +865,25 @@ $('manage').onclick=async()=>{
  await loadGrants();
 };
 $('clientType').onchange=()=>{$('configText').value=configSet?.[$('clientType').value]||''};
-$('canOffer').onchange=()=>{$('grantBtn').textContent=$('canOffer').checked?'Grant access with proposals':'Grant read access'};
-$('grantKind').onchange=()=>{$('canOffer').checked=false;$('canOffer').onchange()};
+$('canOffer').onchange=$('canWriteMemory').onchange=()=>{
+ $('grantBtn').textContent=$('canWriteMemory').checked?'Grant permanent memory access':$('canOffer').checked?'Grant access with proposals':'Grant read access';
+};
+$('grantKind').onchange=()=>{
+ if($('grantKind').value==='doc')$('canOffer').checked=$('canWriteMemory').checked=false;
+ $('canOffer').onchange();
+};
 $('grantBtn').onclick=async()=>{
- const propose=$('canOffer').checked;
- if(propose&&$('grantKind').value==='doc'){notify('Select a scope including memories.');return}
+ const propose=$('canOffer').checked,write=$('canWriteMemory').checked;
+ if((propose||write)&&$('grantKind').value==='doc'){notify('Select a scope including memories.');return}
  const project=$('grantProject').value,scope=$('grantKind').value,expires=$('grantDate').value,label=$('clientLabel').value.trim();
  if(!label||!project||!expires){notify('Enter label, project and expiry.');return}
- if(!confirm('Allow '+label+' read access to ‘'+project+'’ · '+scopeLabels[scope]+', including future additions, through '+expires+(propose?', and allow proposals':'')+'? Client may forward results externally.'))return;
+ if(!confirm('Grant '+label+' access through '+expires+'? Read scope: '+project+' · '+scopeLabels[scope]+
+  (propose?'\nPropose memories for any project.':'')+
+  (write?'\nList, create, edit and delete L0–L2 permanent memories across all projects. Changes are logged and can be undone in PIR.':'')+
+  '\nThe client may forward visible content externally.'))return;
  const seq=grantSeq;$('grantBtn').disabled=true;
  try{
-  const r=await api('issue',{label,project,scope,expires,propose,confirm:true});
+  const r=await api('issue',{label,project,scope,expires,propose,write,confirm:true});
   if(seq!==grantSeq){notify('Access granted. If configuration was lost, revoke and recreate.');return}
   configSet=r.config;$('configArea').hidden=false;$('clientType').onchange();await loadGrants();
  }finally{$('grantBtn').disabled=false}
@@ -1248,11 +1293,40 @@ async function loadCx(){
   const item=elem('div','','cxHit'),buttons=elem('div','','row');
   const source='pir_'+x.grant_id.slice(0,8);
   item.append(elem('small',x.project+' · '+source+' · '+x.created,'muted'),elem('h3',x.title),elem('p',x.body));
-  buttons.append(action('Review',()=>edit({kind:'memory',title:x.title,project:x.project,body:x.body,category:/^(进度|Progress) · /.test(x.title)?'项目':/^(偏好|Preference) · /.test(x.title)?'偏好':/^(约定|Agreement) · /.test(x.title)?'决定':'事实',source:'Codex · '+source,proposal:x.id,privacy:2}),'primary'),
+  buttons.append(action('Review',()=>edit({...x,id:undefined,kind:'memory',
+   category:x.category??(/^(进度|Progress) · /.test(x.title)?'项目':/^(偏好|Preference) · /.test(x.title)?'偏好':/^(约定|Agreement) · /.test(x.title)?'决定':'事实'),
+   source:x.source??'Codex · '+source,proposal:x.id,privacy:x.privacy??2}),'primary'),
    action('Discard',async()=>{if(confirm('Discard candidate?')){await api('cx-discard',{id:x.id,confirm:true});await loadCx()}},'danger'));
   item.append(buttons);box.append(item);
  }
 }
+let memoryLogCursor=null,memoryLogSeq=0;
+async function loadMemoryLog(append=false){
+ const seq=++memoryLogSeq,host=$('memoryLog'),more=$('memoryLogMore');
+ more.disabled=true;
+ try{
+  const page=await api('cx-memory-log',append?{before:memoryLogCursor}:{});
+  if(seq!==memoryLogSeq||tab!=='cx')return;
+  if(!append)host.replaceChildren();
+  if(!page.operations.length&&!append)host.append(elem('div','No permanent memory changes','empty'));
+  for(const x of page.operations){
+   const row=elem('div','','cxHit');
+   row.append(elem('h3',({create:'Created',update:'Updated',delete:'Deleted'})[x.action]+' · '+x.title));
+   row.append(elem('p',[x.project,x.label,'#'+x.id,new Date(x.stamp).toLocaleString()].join(' · '),'muted'));
+   if(x.undone)row.append(elem('small','Undone '+new Date(x.undone).toLocaleString()));
+   else row.append(action('Undo',async()=>{
+    if(!confirm('Undo operation #'+x.id+' on ‘'+x.title+'’?'))return;
+    try{
+     await api('cx-undo-memory',{id:x.id,confirm:true});await refresh();notify('Operation undone');
+    }catch(error){notify(error.message)}
+   }));
+   host.append(row);
+  }
+  memoryLogCursor=page.next;more.hidden=!page.next;
+ }finally{more.disabled=false}
+}
+$('memoryLogLoad').onclick=()=>loadMemoryLog();
+$('memoryLogMore').onclick=()=>loadMemoryLog(true);
 let agentSeq=0;
 $('agentLoad').onclick=()=>{loadCx();loadAgent()};
 async function loadAgent(change){

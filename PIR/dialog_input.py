@@ -1,7 +1,7 @@
 """Explicit message boundaries for line-oriented terminals, including Windows conhost."""
 import re
 
-IDLE={'/workspace','/permissions','/new','/exit','/quit','/help','/models','/status','/resume'}
+IDLE={'/workspace','/permissions','/new','/exit','/quit','/help','/models','/status','/resume','/attachments','/detach'}
 LIMIT=6200  # Body is separately validated against 6000 characters.
 RESERVED=('/send','/cancel')
 
@@ -55,7 +55,7 @@ class Composer:
         if not self.lines:
             cmd=line.strip()
             if not cmd:return None
-            if cmd in IDLE or cmd.split()[0] in ('/map','/provider','/config','/save','/effort','/backup','/test-models','/login','/color','/models'):return cmd
+            if cmd in IDLE or cmd.split()[0] in ('/map','/provider','/config','/save','/effort','/backup','/test-models','/login','/color','/models','/threads','/switch'):return cmd
             if cmd in ('/multi','/single'):
                 self.single=cmd=='/single'
                 self.show('Single-line mode · Enter sends immediately. Before pasting use /multi.' if self.single
@@ -85,5 +85,6 @@ class Composer:
                 if not self.busy:raise
                 self.cancel()
                 continue
+            if line is None:continue
             result=self.feed(line)
             if result is not None:return result

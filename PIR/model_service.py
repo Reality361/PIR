@@ -17,10 +17,6 @@ def yes(prompt):
 
 def serve(root,setup=False,route_store=None):
     import codex_ollama
-    exe=pathlib.Path(os.environ.get('LOCALAPPDATA',''))/'Programs'/'Ollama'/'ollama.exe'
-    cmd=str(exe) if exe.is_file() else shutil.which('ollama')
-    if not cmd:
-        raise SystemExit('Please install Ollama from https://ollama.com/download/windows and retry.')
     with socket.socket() as sock:
         if sock.connect_ex(('127.0.0.1',router.PORT))==0:
             try:
@@ -32,6 +28,16 @@ def serve(root,setup=False,route_store=None):
             if (setup and semantic.RECOMMENDED not in existing) or (route_store is not None and codex_ollama.DEFAULT not in existing):
                 print('To download the recommended model, stop the service with Ctrl+C, run this script again.')
             return
+    cmd=shutil.which('ollama')
+    local_appdata=os.environ.get('LOCALAPPDATA')
+    if not cmd and local_appdata:
+        exe=pathlib.Path(local_appdata)/'Programs'/'Ollama'/'ollama.exe'
+        try:
+            if exe.is_file():cmd=str(exe)
+        except OSError:
+            pass
+    if not cmd:
+        raise SystemExit('Ollama executable unavailable. Check the local installation or add Ollama to PATH.')
     folder=root/'models'
     temp=root/'temp'
     for path in (folder,temp):

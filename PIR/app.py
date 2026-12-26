@@ -77,10 +77,21 @@ def dispatch(store, action, data):
     if action=='cx-discard' and data.get('confirm') is True:
         import inbox
         return inbox.discard(store,data.get('id'))
+    if action=='cx-save-draft' and data.get('confirm') is True:
+        import inbox
+        return inbox.save(store,data.get('item'))
+    if action=='cx-memory-log':
+        import memory_changes
+        return memory_changes.history(store,data.get('before'))
+    if action=='cx-undo-memory' and data.get('confirm') is True:
+        import memory_changes
+        return memory_changes.undo(store,data.get('id'))
     if action=='grants':
         return access.grants(store)
     if action=='issue' and data.get('confirm') is True:
         return access.issue(store,data)
+    if action=='grant-memory-write' and data.get('confirm') is True:
+        return access.set_memory_write(store,data.get('id'),data.get('enabled'))
     if action=='revoke' and data.get('confirm') is True:
         access.revoke(store,data.get('id'))
         return {}
@@ -263,6 +274,7 @@ def main():
     p.add_argument('--build-index',action='store_true')
     p.add_argument('--router-model',action='store_true')
     p.add_argument('--automation',action='store_true')
+    p.add_argument('--standalone',action='store_true',help='run Router and Codex without the PIR memory database')
     p.add_argument('--check-dialog',action='store_true')
     p.add_argument('--check-automation',action='store_true')
     p.add_argument('--router-test',action='store_true')
@@ -330,11 +342,21 @@ def main():
         print('Chat:',router.generate(name,'Answer briefly','What is 2 + 3?'))
         return
     os.umask(0o077)
-    store=Vault(args.data.resolve()/'pir.sqlite3')
+    path=args.data.resolve()/'pir.sqlite3'
+    command=args.router_model or args.router_test or args.automation or args.codex in ('dialog','auto','preview')
+    if args.standalone and not command:p.error('--standalone requires a Router or Codex command')
+    if command:
+        from launcher_store import open_store
+        store=open_store(path,args.standalone)
+    else:
+        store=Vault(path)
     if args.router_model:
         import model_service
         return model_service.serve(ROOT,route_store=store)
     if args.automation:
+        if store.standalone:
+            import codex_auto
+            return codex_auto.main(store)
         import automation
         return automation.main(store)
     if args.router_test:

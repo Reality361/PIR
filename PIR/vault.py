@@ -1,4 +1,4 @@
-"""Local store. Only user-approved content enters this database."""
+"""Local PIR records, indexes, permissions and change history."""
 import collections
 import contextlib
 import datetime as dt
@@ -85,6 +85,8 @@ def today():
 
 
 class Vault:
+    standalone=False
+
     def __init__(self, path):
         self.path = pathlib.Path(path)
         self.path.parent.mkdir(exist_ok=True, parents=True)
@@ -119,7 +121,20 @@ class Vault:
                     BEGIN DELETE FROM pir_auto_turn WHERE path=OLD.path;
                     DELETE FROM pir_auto_log WHERE path=OLD.path; END;
                 CREATE TABLE IF NOT EXISTS pir_offers(grant_id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS pir_memory_writers(grant_id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS pir_memory_log(
+                    id INTEGER PRIMARY KEY, grant_id TEXT NOT NULL, label TEXT NOT NULL,
+                    action TEXT NOT NULL, record_id TEXT NOT NULL, project TEXT NOT NULL,
+                    title TEXT NOT NULL, before_item TEXT, after_item TEXT, stamp TEXT NOT NULL,
+                    undone TEXT);
+                CREATE TABLE IF NOT EXISTS pir_memory_undo_state(
+                    operation_id INTEGER PRIMARY KEY, item TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS pir_inbox(id TEXT PRIMARY KEY,grant_id TEXT,project TEXT,title TEXT,body TEXT,created TEXT);
+                CREATE TABLE IF NOT EXISTS pir_inbox_edits(id TEXT PRIMARY KEY,rev INTEGER NOT NULL,item TEXT NOT NULL);
+                CREATE TRIGGER IF NOT EXISTS pir_inbox_clear AFTER DELETE ON pir_inbox
+                    BEGIN DELETE FROM pir_inbox_edits WHERE id=OLD.id; END;
+                CREATE TRIGGER IF NOT EXISTS pir_writer_revoke AFTER DELETE ON pir_access
+                    BEGIN DELETE FROM pir_memory_writers WHERE grant_id=OLD.id; END;
                 CREATE TRIGGER IF NOT EXISTS pir_end_grant AFTER DELETE ON pir_access
                     BEGIN DELETE FROM pir_offers WHERE grant_id=OLD.id;
                     DELETE FROM pir_inbox WHERE grant_id=OLD.id; END;
@@ -230,11 +245,15 @@ class Vault:
         with self.connect(True) as db:
             key=self.lookup(db,key,int(rev))['id']
             db.execute('DELETE FROM pir_versions WHERE id=?',(key,))
-            db.execute('DELETE FROM idx WHERE id=?', (key,))
-            db.execute('DELETE FROM item WHERE id=?', (key,))
+            self.remove(db,key)
 
     @staticmethod
-    def put(db, x, restore=False, allow_void=False):
+    def remove(db,key):
+        db.execute('DELETE FROM idx WHERE id=?',(key,))
+        db.execute('DELETE FROM item WHERE id=?',(key,))
+
+    @staticmethod
+    def put(db, x, restore=False, allow_void=False, revive=None):
         d = validate(x,allow_void=restore or allow_void)
         key = x.get('id') if not restore else None
         rev = 1
@@ -248,8 +267,9 @@ class Vault:
             if d['kind']=='memory':
                 db.execute('INSERT OR REPLACE INTO pir_versions VALUES(?,?,?,?)',
                            (key,old['rev'],json.dumps(old,ensure_ascii=False),dt.datetime.now(dt.timezone.utc).isoformat()))
-            db.execute('DELETE FROM idx WHERE id=?', (key,))
-            db.execute('DELETE FROM item WHERE id=?', (key,))
+            Vault.remove(db,key)
+        elif revive:
+            key,rev=revive
         else:
             key = uuid.uuid4().hex
         when = dt.datetime.now(dt.timezone.utc).isoformat()

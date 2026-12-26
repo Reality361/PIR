@@ -1,9 +1,11 @@
 """Codex stdio callback. Run with Python -I. Never block or continue a turn."""
 from pathlib import Path
 import json
+import os
 import sys
 
 def run():
+    if os.getenv('PIR_STANDALONE')=='1':return {}
     root=Path(__file__).resolve().parent
     sys.path.insert(0,str(root))
     import automation

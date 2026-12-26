@@ -6,6 +6,7 @@ import re
 import subprocess
 import threading
 import time
+from memory_changes import WRITE_TOOLS
 
 class ProtocolError(Exception):pass
 
@@ -20,6 +21,22 @@ def error_text(err):
     if not isinstance(msg,str):return 'Codex No details provided.'
     msg=re.sub(r'(?i)(?:bearer\s+|sk-|ghp_|PIR_GRANT[= :]+)\S+','[redacted]',msg)
     return clean(msg)[:500]
+
+
+def memory_receipt(item):
+    if not str(item.get('server','')).startswith('pir_') or item.get('tool') not in WRITE_TOOLS:
+        return None
+    result=item.get('result') or {}
+    for block in result.get('content',[]):
+        if not isinstance(block,dict) or block.get('type')!='text':continue
+        try:
+            reply=json.loads(block.get('text',''))
+        except (ValueError,TypeError):
+            continue
+        if isinstance(reply,dict) and reply.get('status')=='applied' and all(
+                k in reply for k in ('action','project','title','id','operation_id')):
+            return clean('PIR memory · {action} · {project} · {title} · {id} · operation #{operation_id}'.format_map(reply))
+    return None
 
 def response(method,p,active,changes,show=display,ask=input):
     """Never approve for the session. Reject requests we cannot display safely."""
@@ -210,6 +227,9 @@ class Server:
                 if hasattr(self.show,'finish'):self.show.finish()
                 self.show('\n')
                 self.printing=False
+            elif item['type']=='mcpToolCall':
+                receipt=memory_receipt(item)
+                if receipt:self.show('\n'+receipt+'\n')
             self.changes.pop(item['id'],None)
         elif m=='item/started':
             item=p['item']
@@ -236,11 +256,12 @@ class Server:
         elif m=='turn/completed':
             self.done=p['turn']
 
-    def submit(self,thread,model,effort,text):
+    def submit(self,thread,model,effort,text,images=()):
         self.reset()
         self.thread=thread
         self.actual=model
         params=dict(threadId=thread,model=model,input=[dict(type='text',text=text,text_elements=[])])
+        params['input'].extend(dict(type='localImage',path=path) for path in images)
         if effort:params['effort']=effort
         start=self.call('turn/start',params,90)['turn']
         self.turn=start.get('id')

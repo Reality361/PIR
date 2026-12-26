@@ -19,7 +19,11 @@ unsure：没有足够信息，例如只说“继续”。以全部要求中最�
 只返回一个 JSON 对象，例如 {"tier":"standard"}。"""
 
 def settings(store):
-    with store.connect() as db:return read_config(db)
+    with store.connect() as db:
+        config=read_config(db)
+        if getattr(store,'standalone',False) and not db.execute("SELECT 1 FROM config WHERE k='codex_router'").fetchone():
+            return dict(mode='hybrid',model=DEFAULT)
+        return config
 
 def read_config(db):
     row=db.execute("SELECT v FROM config WHERE k='codex_router'").fetchone()

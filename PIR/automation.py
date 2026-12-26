@@ -179,6 +179,7 @@ def dispatch_event(ev,db_path,work):
         with db:return handle(db,ev,work)
 
 def state(store):
+    if getattr(store,'standalone',False):return []
     with store.connect() as db:
         if not db.execute('SELECT 1 FROM pir_auto LIMIT 1').fetchone():return []
         try:valid=credentials(db)

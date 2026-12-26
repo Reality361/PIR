@@ -21,14 +21,17 @@ class Fake:
         self.calls.append((name,args))
         if name=='model/list':
             return dict(data=[dict(model='test-'+k,supportedReasoningEfforts=[dict(reasoningEffort=e) for e in ('low','medium','high')]) for k in ('sol','astra')])
+        if name=='thread/list':
+            return dict(data=list(self.all.values()),nextCursor=None)
         if name=='thread/start':
             self.threads+=1
             tid='demo-'+str(self.threads)
             self.all[tid]=dict(id=tid,cwd=str(self.work),modelProvider='fixture')
         else:tid=args['threadId']
         return dict(thread=self.all[tid],modelProvider='fixture')
-    def submit(self,*args):
+    def submit(self,*args,**kwargs):
         self.sent.append(args)
+        self.images=kwargs.get('images',[])
         return dict(status=self.status,model=args[1],tokens=200)
 
 class Tests(unittest.TestCase):
@@ -51,6 +54,21 @@ class Tests(unittest.TestCase):
         self.out=[]
         self.d=self.make()
     def make(self):return dlg.Dialog(self.store,self.work,self.fake,self.out.append)
+    def test_switch_by_id_and_send_attachments(self):
+        self.d.dispatch('/standard First conversation')
+        self.fake.all['other-thread']=dict(id='other-thread',cwd=str(self.other),modelProvider='fixture')
+        self.d.dispatch('/threads')
+        self.assertIn('other-thread',''.join(self.out))
+        self.d.dispatch('/switch other-thread')
+        self.assertEqual(self.d.work,self.other)
+        for name in ('my file.txt','photo.png'):
+            (self.other/name).touch()
+        self.d.attachments.add('"my file.txt" photo.png',self.d.work)
+        self.d.dispatch('/standard Review my attachments')
+        self.assertEqual(self.fake.sent[-1][0],'other-thread')
+        self.assertIn('my file.txt',self.fake.sent[-1][-1])
+        self.assertEqual(self.fake.images,[str(self.other/'photo.png')])
+        self.assertFalse(self.d.attachments.paths)
     def test_paste_one_turn(self):
         c=Composer(self.out.append)
         lines=['/light 我们正在开发的项目代号是 Atlas-419，','数据库使用 SQLite，最大重试次数为 3。','请只回复收到。']

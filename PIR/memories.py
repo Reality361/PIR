@@ -191,9 +191,9 @@ def commit(v,x,resolution='',expected=None):
     d=validate(x)
     with v.connect(True) as db:
         if x.get('proposal'):
-            if d['kind']!='memory' or x.get('id') or not db.execute(
-                'SELECT 1 FROM pir_inbox WHERE id=? AND project=?',(field(x['proposal'],32),d['project'])).fetchone():
-                raise ValueError('Suggestion expired, or project changed. Refresh and retry.')
+            from inbox import check_revision
+            if d['kind']!='memory' or x.get('id'):raise ValueError('Select a pending proposal.')
+            check_revision(db,x['proposal'],x.get('proposalRev',0))
         hits=review(db,x)
         if hits:
             current=sorted([[h['id'],h['rev']] for h in hits])

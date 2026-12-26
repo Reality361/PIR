@@ -47,7 +47,7 @@ def choose(store,models,tier):
     if not name:raise ValueError('No model for this tier.')
     # A missing family must not silently route to an unrelated and possibly costly default.
     families={k:set(v) for k,v in cli.FAMILIES.items()}
-    if tier not in pins and not families[tier].intersection(re.split('[-./:]',name.lower())):
+    if tier not in pins and not getattr(store,'standalone',False) and not families[tier].intersection(re.split('[-./:]',name.lower())):
         raise ValueError('No automatic match. Use Codex.cmd in M menu to bind a visible model.')
     return name,effort
 
@@ -58,11 +58,12 @@ def plan(store,work,task,progress=print):
     if len(q.encode('utf8'))>3000:raise ValueError('Local classification exceeds 3000 byte limit, Shorten task or use Codex.cmd.')
     work=Path(automation.canonical(work))
     cfg=llm.settings(store)
-    if cfg['mode']=='off' or not cfg['model']:
+    standalone=getattr(store,'standalone',False)
+    if not standalone and (cfg['mode']=='off' or not cfg['model']):
         raise ValueError('Local router disabled. Run Router-Model.cmd and enable hybrid or model-first mode.')
     # The dedicated shortcut always asks the configured local model, even for easy tasks.
     r=llm.decide(store,q,dict(cfg,mode='model'),progress=progress)
-    if r['source'] not in ('ollama','guard') or r['guess'] not in TIERS or r['tier'] not in TIERS:
+    if r['tier'] not in TIERS or not standalone and (r['source'] not in ('ollama','guard') or r['guess'] not in TIERS):
         raise ValueError('Local classification uncertain.'+llm.describe(r)+'. Check Router-Model.cmd or use Codex.cmd.')
     progress(llm.describe(r)+' → '+LABELS[r['tier']])
     cmd=cli.codex_command()

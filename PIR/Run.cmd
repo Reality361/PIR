@@ -27,17 +27,17 @@ if exist runtime goto failed
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $dir=Join-Path (Get-Location) ('setup-'+[guid]::NewGuid().ToString('N')); New-Item -Type Directory -Path $dir | Out-Null; $zip=Join-Path $dir 'python.zip'; $target=Join-Path $dir 'runtime'; try { Invoke-WebRequest -UseBasicParsing -Uri 'https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip' -OutFile $zip; if((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964'){throw 'Unexpected SHA256'}; Expand-Archive -LiteralPath $zip -DestinationPath $target; [IO.Directory]::Move($target,(Join-Path (Get-Location) 'runtime')) } finally {Remove-Item -LiteralPath $dir -Recurse -Force}"
 if errorlevel 1 goto failed
 :portable
-"runtime\python.exe" -I -X utf8 app.py %*
+"runtime\python.exe" -I -B -X pycache_prefix="%~dp0temp\launcher-pycache" -X utf8 app.py %*
 exit /b %errorlevel%
 :pyLauncher
-py -3 -I -X utf8 app.py %*
+py -3 -I -B -X pycache_prefix="%~dp0temp\launcher-pycache" -X utf8 app.py %*
 exit /b %errorlevel%
 :pythonPath
-python -I -X utf8 app.py %*
+python -I -B -X pycache_prefix="%~dp0temp\launcher-pycache" -X utf8 app.py %*
 exit /b %errorlevel%
 :failed
 echo Setup failed. Check the network, or install Python 3.10+ from python.org.
 exit /b 1
 :workspace
-"C:\Workspace\Python312\python.exe" -I -X utf8 app.py %*
+"C:\Workspace\Python312\python.exe" -I -B -X pycache_prefix="%~dp0temp\launcher-pycache" -X utf8 app.py %*
 exit /b %errorlevel%
