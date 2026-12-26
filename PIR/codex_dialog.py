@@ -344,7 +344,7 @@ def main(store):
                 server.close()
                 raise
         rpc,d,c=connect('default')
-        screen('◆ PIR   0.8.8    /config Settings    /help Help    /send Submit\n')
+        screen('◆ PIR   0.8.9    /config Settings    /help Help    /send Submit\n')
         screen('  '+clean(work)+'  ·  '+(c.expected or 'CLI Configuration')+'\n')
         if getattr(store,'standalone',False):screen('  Standalone mode · PIR memory disconnected\n')
         d.mapping()

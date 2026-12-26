@@ -1,1 +1,1 @@
-PIR 0.8.8 · Open Start.cmd for the workspace. See README.md for setup, privacy and all terminal commands.
+PIR 0.8.9 · Open Start.cmd for the workspace. See README.md for setup, privacy and all terminal commands.

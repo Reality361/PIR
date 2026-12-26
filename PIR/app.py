@@ -1,4 +1,4 @@
-"""PIR 0.8.8. Local process, browser console, session-scoped API."""
+"""PIR 0.8.9. Local process, browser console, session-scoped API."""
 import argparse
 import http.server
 import json
@@ -313,19 +313,19 @@ def main():
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_dialog')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.8 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.9 | DIALOG OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_automation:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_auto')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.8 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.9 | AUTOMATION OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.check_mcp:
         import unittest
         suite=unittest.defaultTestLoader.loadTestsFromName('test_mcp_args')
         ok=unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
-        print('PIR 0.8.8 | MCP OFFLINE', 'OK' if ok else 'FAILED')
+        print('PIR 0.8.9 | MCP OFFLINE', 'OK' if ok else 'FAILED')
         raise SystemExit(not ok)
     if args.test:
         import unittest, test_pir, test_v2, test_v3, test_v4, test_live
@@ -392,7 +392,7 @@ def main():
         return
     with server(store,args.port) as srv:
         url=f'http://127.0.0.1:{srv.server_port}/?run={srv.launch}#{srv.key}'
-        print('PIR 0.8.8 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
+        print('PIR 0.8.9 | Press Ctrl+C to stop. Keep this session link private.\n'+url,flush=True)
         if not args.no_browser:
             threading.Timer(.3,webbrowser.open,args=(url,)).start()
         try:

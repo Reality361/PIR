@@ -107,7 +107,7 @@ class Server:
         self.reader.start()
         self.reset()
         try:
-            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.8')))
+            self.call('initialize',dict(clientInfo=dict(name='pir_dialog',title='PIR Dialog',version='0.8.9')))
             self.send(dict(method='initialized'))
         except BaseException:
             self.close()

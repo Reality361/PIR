@@ -145,7 +145,7 @@ def rpc_catalog(cmd,work,timeout=15,*,env=None):
                 if msg.get('id')==ident and 'method' not in msg:return msg['result']
             raise ValueError
         try:
-            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.8')))
+            rpc(1,'initialize',dict(clientInfo=dict(name='pir_local',title='PIR',version='0.8.9')))
             send(dict(method='initialized'))
             data=[]
             cursor=None

@@ -25,6 +25,12 @@ class Tests(unittest.TestCase):
         p=patch.dict(os.environ,{'CODEX_HOME':str(self.home)},clear=False)
         p.start()
         self.addCleanup(p.stop)
+        # Ignore ancestor Codex configurations when replaying the offline catalog.
+        read_config=cli.read_config
+        profile_config=self.home/'config.toml'
+        config=patch.object(cli,'read_config',side_effect=lambda path: read_config(path) if path==profile_config else b'')
+        config.start()
+        self.addCleanup(config.stop)
         self.native=fixture(NAMES)
         self.calls=[]
         def run(cmd,work,env,*args,**kwargs):

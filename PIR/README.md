@@ -1,4 +1,4 @@
-# PIR 0.8.8 · Workspace guide
+# PIR 0.8.9 · Workspace guide
 
 Launch **Start.cmd** for the web workspace or **Dialog-Codex.cmd** from a project directory for a continuous coding session. All PIR controls use English. Your documents, project names, existing memories and conversation language remain yours.
 

@@ -1,4 +1,4 @@
-# PIR
+# PIR 0.8.9
 
 PIR is a local-first AI workspace for Windows. Search your notes and memories, get answers with source references, and use a local model to choose how much reasoning Codex should spend on each coding task.
 

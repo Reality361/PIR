@@ -279,7 +279,7 @@ def install_hooks(remove=False):
     finally:tmp.unlink(missing_ok=True)
 
 def wizard(store):
-    print('PIR 0.8.8 · Codex active memory\n User hook file',cli.config_file().with_name('hooks.json'))
+    print('PIR 0.8.9 · Codex active memory\n User hook file',cli.config_file().with_name('hooks.json'))
     for b in state(store):
         print(b['path'],'→',b['project'],'L'+str(b['level']),'Enable' if b['enabled'] and b['valid'] else 'Paused or expired')
     choice=input('1 Link or edit a project    2 Remove all PIR automation    Enter to exit\n> ').strip()
