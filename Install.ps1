@@ -6,6 +6,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $source = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd('\')
+if (Test-Path -LiteralPath (Join-Path $source 'PIR\Start.cmd') -PathType Leaf) {
+    $source = Join-Path $source 'PIR'
+}
 $target = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
 $comparison = [StringComparison]::OrdinalIgnoreCase
 
